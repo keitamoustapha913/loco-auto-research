@@ -6,7 +6,7 @@ loop executes the mathematical update. This is a checked Python protocol within 
 existing sandbox, not an additional OS security boundary against malicious Python.
 """
 from __future__ import annotations
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from contextlib import contextmanager
 from contextvars import ContextVar
 import json
@@ -19,6 +19,7 @@ import time
 VERSION = 'prepared-training-step-v1'
 TARGET_VERSION = 'required-training-target-v1'
 LOOP_VERSION = 'elapsed-training-loop-v1'
+CPU_INPUT_VERSION = 'trusted-cpu-input-v1'
 _current_clock=ContextVar('training_profile_clock',default=None)
 PREPARATION_STAGES=('data_loading','synthetic_preparation','augmentation','transfers','provenance','bookkeeping')
 
@@ -66,6 +67,7 @@ class TrainingStep:
     use_closure: bool = False  # explicit support for closure-based optimizers
     source_exposures: int | None = None  # required target runs: prepared source presentations
     zero_grad_set_to_none: bool = True
+    input_transfer: str | None = None  # explicit new source only; legacy device inputs stay unchanged
 
 
 class TrainingClock:
@@ -83,6 +85,8 @@ class TrainingClock:
                         paired_controls_seconds=0.,paired_snapshot_seconds=0.,paired_hash_seconds=0.,
                         paired_io_seconds=0.,forward_loss_dispatch_seconds=0.,
                         backward_dispatch_seconds=0.,optimizer_dispatch_seconds=0.)
+        self.costs.update(trusted_cpu_snapshot_seconds=0.,trusted_cpu_transfer_seconds=0.)
+        self.cpu_input_steps=0
         self.costs.update({'candidate_'+name+'_seconds':0. for name in PREPARATION_STAGES})
         self.initial_preparation_seconds=0.;self.finalization_seconds=0.
         self.loop_mode=loop;self.loop_started=None;self.loop_finished=None;self.last_boundary=None
@@ -114,6 +118,8 @@ class TrainingClock:
               'last_iteration_seconds':self.last_iteration_seconds,
               'boundary_definition':'consecutive-completed-updates-v1' if self.loop_mode else None,
               'completed_steps':self.steps,'phase_started_monotonic':self.phase_started}
+        data['input_delivery']={'cpu_snapshot_protocol':CPU_INPUT_VERSION,'cpu_snapshot_steps':self.cpu_input_steps,
+            'semantics':'trusted immutable CPU bytes hashed before blocking same-dtype delivery; other steps retain actual device-input hashing'}
         if self.paired_controls:data['paired_controls']=self.paired_controls
         data['execution_profile']={'version':'training-throughput-v1','costs':dict(self.costs),
             'cost_semantics':{'paired_controls_seconds':'total trusted paired observations; snapshot/hash/I-O are nested components',
@@ -294,9 +300,15 @@ def run_training_phases(module, config, manifest, output, *, budget=None, prefli
                 raise TrainingTimeUnverifiable('training step inputs must be materialized args/kwargs')
             if not all(isinstance(x,bool) for x in (step.use_closure,step.zero_grad_set_to_none)):
                 raise TrainingTimeUnverifiable('invalid explicit optimizer controls')
+            if step.input_transfer not in (None,CPU_INPUT_VERSION):
+                raise TrainingTimeUnverifiable('unsupported training input-transfer protocol')
+            cpu_inputs=step.input_transfer==CPU_INPUT_VERSION
+            if cpu_inputs and not loop:
+                raise TrainingTimeUnverifiable('trusted CPU inputs require an explicit elapsed training-loop implementation')
             def check_input(value):
                 if isinstance(value,torch.Tensor):
-                    if value.device.type!=device.type:raise TrainingTimeUnverifiable('prepare and transfer batch tensors before yielding the step')
+                    expected_device='cpu' if cpu_inputs else device.type
+                    if value.device.type!=expected_device:raise TrainingTimeUnverifiable('prepare and transfer batch tensors before yielding the step; trusted CPU delivery accepts CPU tensors only')
                 elif isinstance(value,(tuple,list)):
                     for item in value:check_input(item)
                 elif isinstance(value,dict):
@@ -331,9 +343,25 @@ def run_training_phases(module, config, manifest, output, *, budget=None, prefli
                     closure()
                     started=time.perf_counter();step.optimizer.step()
                     clock.costs['optimizer_dispatch_seconds']+=time.perf_counter()-started
-            section=time.perf_counter();paired.step(step)
+            observation=step
+            if cpu_inputs:
+                from scripts.tensor_bytes import snapshot_cpu_inputs,transfer_cpu_inputs
+                section=time.perf_counter()
+                try:snapshot_args,snapshot_kwargs=snapshot_cpu_inputs(step.args,step.kwargs,
+                    list(step.objective.parameters())+list(step.objective.buffers()))
+                except ValueError as exc:raise TrainingTimeUnverifiable(str(exc)) from exc
+                clock.costs['trusted_cpu_snapshot_seconds']+=time.perf_counter()-section
+                observation=replace(step,args=snapshot_args,kwargs=snapshot_kwargs)
+            section=time.perf_counter();paired.step(observation)
             clock.costs['paired_controls_seconds']+=time.perf_counter()-section
+            if cpu_inputs:
+                section=time.perf_counter()
+                try:args,kwargs=transfer_cpu_inputs(snapshot_args,snapshot_kwargs,device)
+                except ValueError as exc:raise TrainingTimeUnverifiable(str(exc)) from exc
+                step=replace(step,args=args,kwargs=kwargs)
+                clock.costs['trusted_cpu_transfer_seconds']+=time.perf_counter()-section
             clock.measure(update);clock.steps+=1
+            if cpu_inputs:clock.cpu_input_steps+=1
             boundary=time.perf_counter()
             # Consecutive completed-update boundaries include the previous audit
             # publication and bookkeeping. iteration_started excludes those costs.

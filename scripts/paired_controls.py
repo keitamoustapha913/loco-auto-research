@@ -3,7 +3,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
-from scripts.tensor_bytes import tensor_byte_view
+from scripts.tensor_bytes import tensor_byte_view,_CPUInput
 
 
 def tensor_hash(value, costs=None):
@@ -11,10 +11,10 @@ def tensor_hash(value, costs=None):
     import torch
     h=hashlib.sha256()
     def visit(v):
-        if isinstance(v,torch.Tensor):
+        if isinstance(v,(torch.Tensor,_CPUInput)):
             h.update(str((str(v.dtype),tuple(v.shape))).encode())
             started=time.perf_counter()
-            raw=tensor_byte_view(v)
+            raw=v.raw if isinstance(v,_CPUInput) else tensor_byte_view(v)
             copied=time.perf_counter()
             h.update(raw)
             if costs is not None:

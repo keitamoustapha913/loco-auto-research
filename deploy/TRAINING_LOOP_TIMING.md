@@ -148,6 +148,80 @@ implementation must explicitly implement the boundary and receive a new source p
 
 ## Verification limits
 
+### Explicit owned CPU-input delivery (offline verified; CUDA parity pending)
+
+The default `TrainingStep` still accepts prepared device-resident inputs and
+hashes their actual bytes. A candidate's CPU shadow is never accepted as proof
+of an already existing CUDA tensor. Historical sources/plans are unchanged.
+
+New, explicitly pinned implementations may opt in per step with
+`input_transfer='trusted-cpu-input-v1'`. They must yield CPU data tensors **after**
+all intended dtype conversions and preprocessing. Trusted code then:
+
+1. Copies every tensor into private immutable `bytes`, preserving dtype, shape
+   and canonical strides. Candidate-owned storage is no longer the source.
+2. Hashes those owned bytes with the original dtype/shape/container SHA256 format.
+3. Creates a private read-only CPU view solely for a blocking same-dtype copy to
+   the declared device (`copy=True`, `non_blocking=False`). The view is never
+   exposed to candidate code. Even CPU test delivery receives a fresh copy.
+4. Delivers exactly those tensors to the original objective/optimizer. Existing
+   CUDA setup/completion synchronization and model parameter/buffer checks remain.
+
+This eliminates the **input** CUDA-to-CPU return copy. Model-state integrity
+observations still read actual model state. The existing paired receipt format,
+initial-state/optimizer observations and source-exposure counters remain intact.
+Timing provenance records `input_delivery.cpu_snapshot_steps`,
+`trusted_cpu_snapshot_seconds` and `trusted_cpu_transfer_seconds`. Both costs
+remain inside the authoritative elapsed loop, outside diagnostic learning time.
+
+This path rejects gradients/autograd inputs, noncanonical strides, nonzero storage
+offsets, sparse/quantized tensors, unsupported dtypes, distinct tensors sharing
+storage, inputs aliasing registered objective state, shared/cyclic containers,
+and legacy timing protocols. Repeated references to the exact same tensor retain
+their identity. CPU and CUDA delivery only; GPU preprocessing before yielding,
+alias-sensitive computation and unsupported layouts must keep the original path.
+Inputs must have value semantics; no dependency on external source-storage
+identity is permitted. Casts or other GPU transformations cannot be hidden after
+the CPU observation. Transformations inside the objective remain model computation,
+as with the original objective-entry receipt boundary.
+
+Immutable snapshot ownership plus the trusted blocking PyTorch copy establishes
+the delivery relationship; no candidate-provided checksum or claimed CPU/CUDA
+equivalence is trusted. This remains a checked Python protocol within Bubblewrap,
+not OS isolation against hostile interpreter/PyTorch modification under a shared
+Linux identity. No final-holdout or development data enter this interface.
+
+CPU measurements using the authentic seed-1151 batch (four input/mask tensors,
+batch 8, 128x128; seven alternating trials of 400 iterations) found:
+
+| CPU-only operation | Existing CPU-input reference | Owned snapshot path |
+|---|---:|---:|
+| Total helper/receipt processing | 0.638 s | 0.944 s |
+| Immutable snapshot creation | — | 0.157 s |
+| Hashing | 0.628 s | 0.638 s |
+| Private CPU delivery copy | — | 0.142 s |
+
+The reference already has CPU inputs, so it incurs neither H2D nor D2H traffic.
+The CPU delivery copy is not a measurement of CUDA transfer cost. A simpler
+buffer-only prototype added 0.057 s, but omitted the actual helper's allocation
+lifetime and delivery costs: it must not be used as the implementation speedup.
+Extra copying consumes part of the prior 0.290-second D2H opportunity. Net RTX
+4090 benefit and whether this complexity is worthwhile remain **unverified**;
+retain the existing default and do not automatically convert candidate sources.
+Raw CPU and authentic-candidate equivalence evidence is stored separately under
+`results/technical/trusted-input-snapshot-cpu-20261027/`.
+
+Before adopting this path for CUDA research, separately authorize one production
+GPU-lock/queue/Bubblewrap A–B–B–A session: fresh workers, 16 warm-up + 400 measured
+updates each, 120 cumulative loop seconds and 180 total session seconds maximum.
+A uses the original device-input path; B supplies the same fully prepared CPU
+values for trusted delivery. Both use identical candidate provenance hashing,
+source/mask RNG, architecture, Adam, controls and timing instrumentation. Compare
+every receipt and final model/optimizer state, loss/gradient summaries and valid
+inference. Observe CPU/GPU conditions, count all warm-ups, never reset deadlines,
+and reject equivalence/performance claims if required windows fail. No CUDA work
+is authorized by the offline implementation or tests.
+
 Scaled CPU tests cover counted batch work and updates, excluded initialization/
 finalization/evaluation, early return, padding rejection, missing marker, overall
 deadline cancellation, complete paired multi-seed dispatch, timing-labelled tracking
