@@ -126,6 +126,15 @@ unverified unless explicitly instrumented; disclose that limitation. Repeated se
 and source-bootstrap intervals answer different questions. Single frozen seeds
 remain exploratory even when duplicated under multiple pair labels.
 
+Inspect paired_training_seed_summary and training_count_differences in completed
+comparisons. Compare the mean, dispersion and sign across every requested seed,
+not the best checkpoint alone. A promising single-seed trade-off belongs in
+unresolved evidence, not confirmed knowledge. Different update counts under the
+same elapsed-loop target remain an exposure confound; common-prefix verification
+does not establish equality of the full runs. Choose whether confirmation,
+new development or a diagnostic has greater decision value from cumulative
+evidence; no particular prior candidate or hypothesis is mandatory.
+
 For diagnostics declare min_calibration_images and min_assessment_images in config.
 The trusted interface supplies calibration_good_images, calibration_source_ids,
 assessment_source_ids and frozen_normal_threshold from disjoint validation/good

@@ -7,6 +7,8 @@ existing sandbox, not an additional OS security boundary against malicious Pytho
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
+from contextlib import contextmanager
+from contextvars import ContextVar
 import json
 import math
 from pathlib import Path
@@ -17,6 +19,24 @@ import time
 VERSION = 'prepared-training-step-v1'
 TARGET_VERSION = 'required-training-target-v1'
 LOOP_VERSION = 'elapsed-training-loop-v1'
+_current_clock=ContextVar('training_profile_clock',default=None)
+PREPARATION_STAGES=('data_loading','synthetic_preparation','augmentation','transfers','provenance','bookkeeping')
+
+
+@contextmanager
+def training_stage(name):
+    """Optional nested preparation profiling, never a training completion clock.
+
+    No synchronization, RNG use or changes to candidate computation. CUDA work is
+    host dispatch time here; the existing setup synchronization is separate.
+    """
+    if name not in PREPARATION_STAGES:raise ValueError('unknown training preparation stage: '+str(name))
+    clock=_current_clock.get()
+    started=time.perf_counter()
+    inside=clock is not None and clock.loop_started is not None and clock.loop_finished is None
+    try:yield
+    finally:
+        if inside:clock.costs['candidate_'+name+'_seconds']+=time.perf_counter()-started
 
 
 @dataclass(frozen=True)
@@ -59,7 +79,11 @@ class TrainingClock:
         from collections import deque
         self.created=time.perf_counter();self.samples=deque(maxlen=64)
         self.costs=dict(preparation_seconds=0.,integrity_seconds=0.,validation_seconds=0.,
-                        audit_io_seconds=0.,setup_sync_seconds=0.,learning_sync_seconds=0.)
+                        audit_io_seconds=0.,setup_sync_seconds=0.,learning_sync_seconds=0.,
+                        paired_controls_seconds=0.,paired_snapshot_seconds=0.,paired_hash_seconds=0.,
+                        paired_io_seconds=0.,forward_loss_dispatch_seconds=0.,
+                        backward_dispatch_seconds=0.,optimizer_dispatch_seconds=0.)
+        self.costs.update({'candidate_'+name+'_seconds':0. for name in PREPARATION_STAGES})
         self.initial_preparation_seconds=0.;self.finalization_seconds=0.
         self.loop_mode=loop;self.loop_started=None;self.loop_finished=None;self.last_boundary=None
         self.paired_controls={}
@@ -92,6 +116,12 @@ class TrainingClock:
               'completed_steps':self.steps,'phase_started_monotonic':self.phase_started}
         if self.paired_controls:data['paired_controls']=self.paired_controls
         data['execution_profile']={'version':'training-throughput-v1','costs':dict(self.costs),
+            'cost_semantics':{'paired_controls_seconds':'total trusted paired observations; snapshot/hash/I-O are nested components',
+                'learning_sync_seconds':'nested in learning_seconds, not additional overhead',
+                'forward_loss_dispatch_seconds':'host wall/dispatch, not isolated CUDA kernel duration',
+                'backward_dispatch_seconds':'host wall/dispatch, not isolated CUDA kernel duration',
+                'optimizer_dispatch_seconds':'host wall/dispatch including closure work when applicable'},
+            'candidate_stage_semantics':'optional nested host-wall preparation annotations; not extra time limits or isolated CUDA kernel timings; zero may mean uninstrumented',
             'initial_preparation_seconds':self.initial_preparation_seconds,
             'finalization_seconds':self.finalization_seconds,'observed_wall_seconds':started-self.created,
             'sampled_updates':len(self.samples),'sampled_learning_seconds':sum(s[0] for s in self.samples),
@@ -192,11 +222,12 @@ def run_training_phases(module, config, manifest, output, *, budget=None, prefli
     tracked=[]
     def state_fingerprint(model):
         import hashlib
+        from scripts.tensor_bytes import tensor_byte_view
         fingerprint=hashlib.sha256()
         for name,tensor in list(model.named_parameters())+list(model.named_buffers()):
             fingerprint.update(name.encode())
             fingerprint.update(str((tensor.dtype,tuple(tensor.shape))).encode())
-            try:raw=tensor.detach().contiguous().reshape(-1).view(torch.uint8).cpu().numpy().tobytes()
+            try:raw=tensor_byte_view(tensor)
             except Exception as exc:raise TrainingTimeUnverifiable('cannot verify exposed model state for this tensor layout') from exc
             fingerprint.update(raw)
         return fingerprint.hexdigest()
@@ -204,7 +235,8 @@ def run_training_phases(module, config, manifest, output, *, budget=None, prefli
         if any(state_fingerprint(model)!=value for model,value in expected):
             raise TrainingTimeUnverifiable('model parameters/buffers changed during unmeasured preparation or checkpoint saving')
     try:
-        paired=PairedControls(config.get('paired_control_requirements',[]),output.parent)
+        profile_token=_current_clock.set(clock)
+        paired=PairedControls(config.get('paired_control_requirements',[]),output.parent,clock.costs)
         iterator=iter(provider(config,manifest,output))
         progress=None
         if target and not hasattr(iterator,'send'):raise TrainingTimeUnverifiable('target training requires a progress-aware generator')
@@ -284,15 +316,23 @@ def run_training_phases(module, config, manifest, output, *, budget=None, prefli
             def update():
                 def closure():
                     step.optimizer.zero_grad(set_to_none=step.zero_grad_set_to_none)
+                    started=time.perf_counter()
                     loss=step.objective(*step.args,**step.kwargs)
                     if not isinstance(loss,torch.Tensor) or loss.numel()!=1 or not loss.requires_grad or not torch.isfinite(loss).all():
                         raise TrainingTimeUnverifiable('training objective must return a finite differentiable scalar loss')
-                    loss.backward()
+                    clock.costs['forward_loss_dispatch_seconds']+=time.perf_counter()-started
+                    started=time.perf_counter();loss.backward()
+                    clock.costs['backward_dispatch_seconds']+=time.perf_counter()-started
                     return loss
-                if step.use_closure:step.optimizer.step(closure)
+                if step.use_closure:
+                    started=time.perf_counter();step.optimizer.step(closure)
+                    clock.costs['optimizer_dispatch_seconds']+=time.perf_counter()-started
                 else:
-                    closure();step.optimizer.step()
-            paired.step(step)
+                    closure()
+                    started=time.perf_counter();step.optimizer.step()
+                    clock.costs['optimizer_dispatch_seconds']+=time.perf_counter()-started
+            section=time.perf_counter();paired.step(step)
+            clock.costs['paired_controls_seconds']+=time.perf_counter()-section
             clock.measure(update);clock.steps+=1
             boundary=time.perf_counter()
             # Consecutive completed-update boundaries include the previous audit
@@ -315,6 +355,7 @@ def run_training_phases(module, config, manifest, output, *, budget=None, prefli
         clock.verified=False;clock.publish()
         raise
     finally:
+        _current_clock.reset(profile_token)
         if paired is not None:paired.close()
         try:
             # Cleanup stays outside the timer but cannot perform uncharged learning.

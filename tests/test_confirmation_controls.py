@@ -62,6 +62,16 @@ def test_actual_state_inputs_and_optimizer_join_and_detect_mismatch(tmp_path,mon
     result=verify_pairs(plan,rows)
     assert result['status']=='VERIFIED' and result['pairs'][0]['coverage']['input:0']['shared_updates_verified']==2
     assert comparison_controls(plan,rows)['sampling_stream_status']=='VERIFIED'
+    changed=copy.deepcopy(rows)
+    config=json.loads(changed[1]['config_json']);config.update(seed=19,plan_pair_seed=3)
+    changed[1]['config_json']=json.dumps(config)
+    assert verify_pairs(plan,changed)['status']=='MISMATCHED'
+    assert verify_pairs(plan,rows+[rows[0]])['status']=='MISMATCHED'
+    counts=copy.deepcopy(rows)
+    counts[1]['metrics_json']=json.dumps({'protocol/optimizer_updates':3,'protocol/source_exposures':6})
+    assert verify_pairs(plan,counts)['status']=='MISMATCHED'
+    assert comparison_controls(plan,counts)['training_count_differences'][0]['challenger_minus_baseline']=={
+        'optimizer_updates':1,'source_exposures':2}
     # Tampering fails hash checks before it can support any confirmation.
     path=Path(rows[1]['artifact_dir'])/'paired_input_0.sha256';path.write_bytes(b'x'*64)
     assert verify_pairs(plan,rows)['status']=='MISMATCHED'

@@ -145,13 +145,28 @@ def comparison_controls(plan, rows=()):
         from orchestrator.confirmation import verify_pairs
         verification=verify_pairs(plan,rows)
         if verification['status']!='VERIFIED':confounds.append('Actual paired training controls are not verified: '+verification['status'])
+    count_differences=[]
+    by_cell={(r['arm'],r['seed']):r for r in counts}
+    for arm in arms:
+        if arm['arm_id']==plan['baseline_arm_id']:continue
+        for seed in plan['seeds']:
+            left=by_cell.get((plan['baseline_arm_id'],seed));right=by_cell.get((arm['arm_id'],seed))
+            if left is None or right is None:continue
+            delta={key:right[key]-left[key] for key in ('optimizer_updates','source_exposures')
+                   if isinstance(left.get(key),(int,float)) and isinstance(right.get(key),(int,float)) and right[key]!=left[key]}
+            if delta:
+                count_differences.append({'arm':arm['arm_id'],'seed':seed,'challenger_minus_baseline':delta})
     return {'intended_differences':{a['arm_id']:a['difference'] for a in arms},
         'changed_training_settings':sorted(k for k in all_keys if any(c.get(k)!=settings[0].get(k) for c in settings[1:])),
         'actual_seeds_by_arm':{a['arm_id']:[training_seed(a,s) for s in plan['seeds']] for a in arms},
         'confounds':list(dict.fromkeys(confounds)), 'observed_training_counts':counts,
+        'training_count_differences':count_differences,
+        'matching_scope':(('Verified common input prefix only; ' if verification['status']=='VERIFIED' else 'Common input prefix not verified; ')+
+                          'unequal terminal updates/exposures remain confounding differences.') if count_differences else 'Declared controls; inspect actual receipts.',
         'sampling_stream_status':verification['status'] if rows else 'DECLARED_NOT_INDEPENDENTLY_VERIFIED' if stream_declared else 'UNVERIFIED',
         'paired_control_verification':verification,
-        'causal_claim_eligible':plan['kind']=='controlled_comparison' and not confounds,
+        'design_matched':plan['kind']=='controlled_comparison' and not confounds,
+        'causal_claim_eligible':plan['kind']=='controlled_comparison' and not confounds and verification['status']=='VERIFIED',
         'reproducibility_status':'UNCONFIRMED',
         'interpretation':'Equal elapsed training time does not imply equal updates/exposures or identical sampled prefixes. '
                          'Source-bootstrap uncertainty is conditional on checkpoints, not training-seed uncertainty.'}

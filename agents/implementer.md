@@ -28,6 +28,17 @@ The disposable queued v4 smoke receives a stop signal after 32 updates (first fo
 Every diagnostic must return exactly its declared finite scalar metrics. Per-image records are `{source_id: ..., metrics: {metric_name: numeric_value}}`, with each supplied source ID exactly once and every paired-comparison metric present. Add CPU tests for all diagnostic payloads and map/mask shapes; do not claim unavailable scientific results or add undeclared metrics. Failed post-training diagnostics may be repaired only through a new explicit frozen-checkpoint plan using trusted completion certification.
 
 ## Training throughput
+For new implementations, profile real preparation categories with optional
+`scripts.training_phase.training_stage(name)` contexts: data_loading,
+synthetic_preparation, augmentation, transfers, provenance, bookkeeping. These
+are nested host-wall diagnostics, never extra training limits; do not change RNG,
+sampling, masks or frozen schedules to improve a timing counter. The trusted
+runner separately measures paired-input snapshots, hashing and receipt I/O.
+`scripts.tensor_bytes.named_tensor_digest` preserves the name+raw-byte SHA256
+format while avoiding an extra Python bytes allocation. Use it only where its
+format matches the declared digest; never replace a scientific digest with a
+different hash or skip current-byte checks. Frozen source stays frozen.
+
 Reuse deterministic decoded train/good pixels with a bounded, per-training `benchmark.train_adapter.DecodedTrainingCache` when source files are repeatedly decoded. Cache only invariant preprocessing with the same source/hash/size key; do not cache stochastic edits or alter RNG/order/masks. Preload a small finite fitting set outside learning when it fits the cache, so cold decoding is paid once and the throughput probe observes steady preparation. Never attach training pixels or features to an inference predictor or checkpoint. Avoid GPU-to-CPU digest round trips when a scientifically identical existing CPU representation is already available, but preserve exact declared stream hashes and controls. The trusted runner measures preparation, integrity, audit I/O and synchronization separately. Queued preflight must show the complete remaining matrix can fit at measured end-to-end throughput; required elapsed-loop targets are never shortened.
 
 Research may investigate existing architecture, prediction/scoring, training or

@@ -649,7 +649,8 @@ def scientific_memory(store):
             history[identity]={'run_ids':[], 'summary':{k:payload[k] for k in
                 ('plan_id','hypothesis_id','status','problems','hypothesis_outcome','objective_measured_results',
                  'critic_concerns','suggested_falsification','recommended_next_action','paired_seed_differences',
-                 'paired_image_intervals') if k in payload}}
+                 'paired_image_intervals','paired_training_seed_summary','comparison_controls',
+                 'normal_false_positive_uncertainty') if k in payload}}
         history[identity]['run_ids'].append(row['run_id'])
     result['evidence_history']=list(history.values())
     result['research_decisions']=research_decisions(store)

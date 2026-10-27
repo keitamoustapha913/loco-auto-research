@@ -69,6 +69,10 @@ For future confirmation use predeclared false-positive **counts** at the actual
 normal sample size: 1/47 is 2.13%, so a 2% delta permits zero additional alarms.
 Never reinterpret historical criteria. Report marginal normal-count uncertainty,
 paired training-seed variability, and paired/grouped source intervals separately.
+Use completion.paired_training_seed_summary for descriptive seed variability;
+it is not a source-bootstrap interval or a significance test. Inspect explicit
+training_count_differences and verified prefix coverage; do not describe unequal
+terminal exposure/update counts as fully matched merely because receipts join.
 Repeated selection on the same development split remains a limitation even when
 all intervals favor the challenger. Equal seeds alone do not verify initialization
 or source/edit/mask streams: inspect trusted paired_control_verification, its

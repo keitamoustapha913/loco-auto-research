@@ -118,7 +118,7 @@ def test_matched_controls_allow_causal_scope_without_claiming_reproducibility():
     p['training'].update(sampling_protocol='normal_seeded_stream_v1',sampling_seed=73)
     p['controlled_variables']=list(p['training'])
     report=comparison_controls(p)
-    assert report['causal_claim_eligible'] and not report['confounds']
+    assert report['design_matched'] and not report['causal_claim_eligible'] and not report['confounds']
     assert report['sampling_stream_status']=='DECLARED_NOT_INDEPENDENTLY_VERIFIED'
     assert report['reproducibility_status']=='UNCONFIRMED'
     p['arms'][1]['training_overrides']['sampling_seed']=74

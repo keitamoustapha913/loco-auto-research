@@ -58,6 +58,21 @@ def test_memory_exposes_whole_decision_sequence_without_mutating_records(replay)
         assert [tuple(r) for r in con.execute('SELECT * FROM settings')]==settings
 
 
+def test_cumulative_memory_keeps_seed_variability_and_measured_matching(replay):
+    store,data,_=replay
+    payload={'plan_id':'fixture-comparison','plan_sha256':'f'*64,'status':'COMPLETE_EXPLORATORY','paired_training_seed_summary':[
+        {'seed_count':2,'mean_difference':.001,'sample_standard_deviation':.1}],
+        'comparison_controls':{'training_count_differences':[{'seed':3}],
+            'paired_control_verification':{'status':'NOT_MEASURED'}},
+        'normal_false_positive_uncertainty':[{'false_positives':1,'normal_images':47}]}
+    with store.connect() as con:
+        con.execute('INSERT INTO events(run_id,time,kind,payload_json) VALUES(?,?,?,?)',
+            (data['runs'][0]['run_id'],100,'SCIENTIFIC_COMPARISON',json.dumps(payload)))
+    memory=scientific_memory(store)
+    row=next(x['summary'] for x in memory['evidence_history'] if x['summary'].get('plan_id')=='fixture-comparison')
+    assert row=={k:v for k,v in payload.items() if k!='plan_sha256'}
+
+
 def test_renamed_study_same_checkpoints_cannot_hide_previous_findings(replay):
     store,data,_=replay
     copied=copy.deepcopy(data['events'][0]['payload']['plan']);copied['plan_id']='new_name_same_checkpoints';copied['hypothesis_id']='new_alias'

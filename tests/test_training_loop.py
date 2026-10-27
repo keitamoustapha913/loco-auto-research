@@ -115,6 +115,8 @@ def test_loop_matrix_preserves_all_arms_seeds_and_rejects_missing_evidence(labor
     monkeypatch.setattr(store,'set_run_result',record)
     p=plan3();p['schema_version']='4.0';result=execute_plan(store,campaigns,cid,runtime,p)
     assert result['status']=='COMPLETE_CONTROLLED',result['problems']
+    assert result['paired_training_seed_summary']
+    assert all(s['seed_count']==3 and s['complete_seed_coverage'] for s in result['paired_training_seed_summary'])
     assert [(x['plan_arm'],x['seed']) for x in calls]==[(a,s) for a in ('control','intervention') for s in (3,17,29)]
     assert all(x['training_completion_policy']==LOOP_VERSION for x in calls)
     rows=copy.deepcopy(campaigns.runs(cid));m=json.loads(rows[0]['metrics_json']);m.pop('training/loop_elapsed_seconds');rows[0]['metrics_json']=json.dumps(m)

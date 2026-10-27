@@ -1,8 +1,9 @@
 # Authoritative model training-loop duration — v4
 
 New autonomous plans use schema `4.0` and `elapsed-training-loop-v1`.
-The operator still configures only `research_hours` and
-`training_minutes_per_experiment`; no live authorization is edited by migration.
+Training uses `training_minutes_per_experiment` and the campaign uses
+`research_hours`; agent invocations separately obey the existing
+`time_minutes_per_research_agents_calls` maximum. No live authorization is edited.
 
 ## Why the eight-hour attempt failed
 
@@ -80,7 +81,64 @@ admission. CPU observations are not presented as CUDA rates.
 
 An unfit complete matrix returns a recoverable planning error and remains INCOMPLETE;
 the controller does not omit seeds/arms, shorten training, reset the campaign clock
-or introduce a job/GPU/agent deadline. Ten-retry recovery and cancellation remain.
+or introduce a job/GPU deadline. The existing 30-minute agent-call maximum,
+ten-retry recovery and cancellation remain.
+
+## October 27 efficiency audit (CPU measurements, no CUDA benchmark)
+
+The target is campaign `9cc6b1ba-46d7-4129-9d53-360ad4ea8a4e`, ending October 26
+at 22:22 Paris time, not the older `dd063885` campaign. Its 32 accepted training
+loops totalled 8.00004 hours, with 1.54473 hours of synchronized learning and
+6.45531 hours of overhead. Existing profiles recorded 15,797.995 preparation
+seconds, 1,112.306 integrity seconds, 158.953 validation seconds, 57.395 setup-sync
+seconds and 5.666 audit-I/O seconds. The 1,985.760 learning-sync seconds are already
+included in learning time. Do not add nested counters or attribute all remaining
+overhead to one category: paired-input hashing was previously uninstrumented.
+Those loops recorded 3,101,308 updates and 24,810,464 source presentations:
+6,461.0 updates/minute and 51,688.2 source presentations/minute in aggregate.
+These are historical CUDA baseline rates, not post-optimization measurements.
+
+A CPU profile of the authentic harmonization candidate source
+`880515f9c3f5466c8314b6d1610bff3fdca9d7506bfb597092859079f013a358`
+used seeded float32 8x3x128x128 arrays, the original prepare_batch and original
+clean/four-route trace digests. In 250 profiled iterations, preparation took
+0.589 seconds and provenance digests 0.591 seconds (SHA256 update 0.544 seconds;
+extra NumPy tobytes copies 0.038 seconds). Its decoded cache is already filled
+before the loop; this workload did not read/decode images inside iterations.
+
+Exact byte views remove the extra allocation without caching hashes or skipping
+any observations. Four-route hashing, five trials of 250 iterations: median
+0.42526 seconds with copies versus 0.39506 seconds with views (1.076x). A second
+benchmark including unchanged real synthetic preparation and clean/four-route
+candidate provenance, five alternating trials of 400 iterations, measured median
+1.88508 seconds versus 1.84418 seconds (1.022x). The candidate helper must be
+explicitly adopted by a new implementation; frozen historical code is unchanged.
+These modest CPU improvements do not prove substantial end-to-end CUDA speedup.
+
+New profiles separately record paired snapshots (including device-to-host copies),
+hashing, receipt writes and total paired-control work. Forward/loss, backward and
+optimizer host-dispatch times are diagnostics, not isolated CUDA kernel timings.
+Optional training_stage contexts annotate nested data_loading,
+synthetic_preparation, augmentation, transfers, provenance and bookkeeping.
+They add no synchronization or RNG operations; uninstrumented zero counters do
+not establish that a stage is free. All stay inside the original loop clock.
+
+Offline tests compare exact digest formats, stochastic source/mask sequences,
+optimizer states and saved model state, and still reject buffer mutations.
+Completion now reports descriptive paired-training-seed variability separately
+from source-bootstrap intervals and normal-binomial uncertainty. Trusted joins
+reject mislabeled seeds, duplicate cells and inconsistent update/exposure counts.
+Design declarations alone do not authorize a causal claim. Unequal terminal
+counts remain explicit even when the shared input prefix verifies.
+
+Remaining physical benchmark, requiring separate authorization: one production
+queue/Bubblewrap session, authentic candidate preparation and update path on the
+RTX 4090, matched fixed-update windows before/after byte handling, at most 120
+seconds of training-loop execution and 180 seconds session wall time. Use only
+normal training data, disposable weights and technical artifacts; no development
+evaluation or incumbent changes. Report preparation subcategories, transfer/sync,
+hashing, updates/minute and source presentations/minute. Do not extrapolate the
+CPU ratios into a claim of additional updates per 900 seconds.
 
 The bounded, immutable decoded-training-pixel cache from `bef74ea` / candidate
 revision `22dfd1d` remains available to maximize useful updates. It does not store

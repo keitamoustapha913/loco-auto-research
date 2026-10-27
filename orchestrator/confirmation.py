@@ -22,7 +22,7 @@ class PairedControlMismatch(ValueError):
 
 def verify_pairs(plan, rows):
     """Compare actual recorded input/state bytes, never equal seed labels alone."""
-    from orchestrator.experiment_plan import digest
+    from orchestrator.experiment_plan import digest,training_seed
     requirements=(plan.get('confirmation_requirements') or {}).get('paired_controls',[])
     if not requirements:return {'status':'NOT_APPLICABLE' if all(a['execution']=='frozen' for a in plan['arms']) else 'NOT_MEASURED','pairs':[], 'reason':'No trusted training-control observations declared; equal seeds are insufficient.'}
     cells={}
@@ -30,6 +30,12 @@ def verify_pairs(plan, rows):
         for row in rows:
             cfg=json.loads(row['config_json'])
             if cfg.get('plan_sha256')!=digest(plan):continue
+            arm=next(a for a in plan['arms'] if a['arm_id']==cfg['plan_arm'])
+            seed=cfg.get('plan_pair_seed',cfg['seed'])
+            if seed not in plan['seeds'] or cfg['seed']!=training_seed(arm,seed):
+                raise PairedControlMismatch('recorded training seed differs from declared pair')
+            if (cfg['plan_arm'],seed) in cells:
+                raise PairedControlMismatch('duplicate recorded training cell')
             root=Path(row['artifact_dir']);timing=root/'training_timing.json'
             if root.is_symlink() or timing.is_symlink():raise PairedControlMismatch('unsafe paired-control evidence')
             audit=json.loads(timing.read_text());receipt=audit.get('paired_controls',{})
@@ -40,6 +46,10 @@ def verify_pairs(plan, rows):
                 raise PairedControlMismatch('paired-control timing provenance mismatch')
             if not audit.get('verified') or audit.get('status')!='COMPLETED' or receipt.get('version')!='trusted-prepared-controls-v1':
                 raise ValueError('missing completed trusted paired-control receipt')
+            metrics=json.loads(row.get('metrics_json','{}'))
+            for key,field in (('protocol/optimizer_updates','completed_steps'),('protocol/source_exposures','source_exposures')):
+                if key in metrics and metrics[key]!=audit.get(field):
+                    raise PairedControlMismatch('recorded training counts differ from trusted audit: '+key)
             observations=receipt['observed'];checked={}
             for name in requirements:
                 value=observations[name]
@@ -56,7 +66,7 @@ def verify_pairs(plan, rows):
                     if not isinstance(value,str) or len(value)!=64 or any(c not in '0123456789abcdef' for c in value):
                         raise PairedControlMismatch('invalid observed state/optimizer hash')
                     checked[name]=value
-            cells[(cfg['plan_arm'],cfg.get('plan_pair_seed',cfg['seed']))]=checked
+            cells[(cfg['plan_arm'],seed)]=checked
         pairs=[]
         for arm in plan['arms']:
             if arm['arm_id']==plan['baseline_arm_id']:continue
@@ -71,5 +81,32 @@ def verify_pairs(plan, rows):
                 pairs.append({'arm':arm['arm_id'],'seed':seed,'coverage':coverage})
         return {'status':'VERIFIED','pairs':pairs,
             'scope':'Declared controls only; exact common update prefix. Extra updates/exposures remain visible confounds.'}
-    except (KeyError,ValueError,OSError,TypeError) as exc:
+    except (KeyError,ValueError,OSError,TypeError,StopIteration) as exc:
         return {'status':'MISMATCHED' if isinstance(exc,PairedControlMismatch) else 'NOT_MEASURED','pairs':[],'reason':str(exc)}
+
+
+def paired_seed_summary(plan, differences):
+    """Describe seed variability separately from source bootstrap and normal FPR.
+
+    Descriptive statistics are not significance tests or promotion permission.
+    A repeated frozen baseline is explicitly conditional, never seed replication.
+    """
+    from collections import defaultdict
+    import statistics
+    grouped=defaultdict(list)
+    for item in differences:
+        grouped[(item['arm'],item['reference_arm'],item['measurement'])].append(item)
+    fixed=any(a.get('fixed_checkpoint_seed') is not None for a in plan['arms'])
+    result=[]
+    for (arm,reference,metric),items in sorted(grouped.items()):
+        seeds=[i['seed'] for i in items];values=[i['difference'] for i in items]
+        if len(set(seeds))!=len(seeds) or not all(math.isfinite(v) for v in values):
+            raise ValueError('invalid or duplicate paired seed differences')
+        result.append({'arm':arm,'reference_arm':reference,'measurement':metric,'seeds':seeds,
+            'seed_count':len(seeds),'complete_seed_coverage':set(seeds)==set(plan['seeds']),
+            'mean_difference':statistics.mean(values),'sample_standard_deviation':statistics.stdev(values) if len(values)>1 else None,
+            'minimum_difference':min(values),'maximum_difference':max(values),
+            'positive_seeds':sum(v>0 for v in values),'negative_seeds':sum(v<0 for v in values),
+            'scope':'challenger seeds conditional on frozen baseline' if fixed else 'paired training-seed differences',
+            'limitation':'Descriptive only; source-image variability, normal false-positive uncertainty and repeated development selection are separate. No confirmed superiority inferred.'})
+    return result

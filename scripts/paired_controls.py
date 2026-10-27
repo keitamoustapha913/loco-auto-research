@@ -1,17 +1,25 @@
 """Optional trusted observations for future confirmation runs, never old evidence."""
 import hashlib
 import json
+import time
 from pathlib import Path
+from scripts.tensor_bytes import tensor_byte_view
 
 
-def tensor_hash(value):
+def tensor_hash(value, costs=None):
     """Hash actual ordered prepared inputs, including dtype and geometry."""
     import torch
     h=hashlib.sha256()
     def visit(v):
         if isinstance(v,torch.Tensor):
             h.update(str((str(v.dtype),tuple(v.shape))).encode())
-            h.update(v.detach().contiguous().reshape(-1).view(torch.uint8).cpu().numpy().tobytes())
+            started=time.perf_counter()
+            raw=tensor_byte_view(v)
+            copied=time.perf_counter()
+            h.update(raw)
+            if costs is not None:
+                costs['paired_snapshot_seconds']+=copied-started
+                costs['paired_hash_seconds']+=time.perf_counter()-copied
         elif isinstance(v,(list,tuple)):
             h.update(str(type(v)).encode())
             for x in v:visit(x)
@@ -23,8 +31,9 @@ def tensor_hash(value):
 
 
 class PairedControls:
-    def __init__(self, requirements, folder):
+    def __init__(self, requirements, folder, costs=None):
         self.requirements=requirements;self.folder=Path(folder);self.handles={};self.record={}
+        self.costs=costs
         if not requirements:return
         if not isinstance(requirements,list) or len(set(requirements))!=len(requirements):
             raise ValueError('paired_control_requirements must be distinct names')
@@ -46,7 +55,9 @@ class PairedControls:
         for key,(_,handle) in self.handles.items():
             index=int(key[6:])
             if index>=len(step.args):raise ValueError('paired input index not present in prepared TrainingStep.args: '+key)
-            handle.write(tensor_hash(step.args[index]))
+            value=tensor_hash(step.args[index],self.costs)
+            started=time.perf_counter();handle.write(value)
+            if self.costs is not None:self.costs['paired_io_seconds']+=time.perf_counter()-started
 
     def finish(self):
         if not self.requirements:return {}

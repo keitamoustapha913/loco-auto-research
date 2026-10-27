@@ -628,7 +628,7 @@ def comparison_result(plan, runs, feedback=None):
         eligibility.update(promotion_eligible=False,evidence_level='INCOMPLETE')
         eligibility['reasons'].append('Requested execution or measured evidence is incomplete.')
     fixed=any(a.get('fixed_checkpoint_seed') is not None for a in plan['arms'])
-    from orchestrator.confirmation import normal_interval
+    from orchestrator.confirmation import normal_interval,paired_seed_summary
     normal_uncertainty=[]
     for row in runs:
         measurements=feedback.get(row['run_id'],{}).get('metrics',{})
@@ -636,6 +636,7 @@ def comparison_result(plan, runs, feedback=None):
         if isinstance(n,(int,float)) and isinstance(fp,(int,float)) and 0<=fp<=n and n>=1 and int(n)==n and int(fp)==fp:
             normal_uncertainty.append(dict(normal_interval(fp,n),run_id=row['run_id']))
     return {'comparison_controls':controls,'normal_false_positive_uncertainty':normal_uncertainty,
+            'paired_training_seed_summary':paired_seed_summary(plan,differences),
             'scientific_eligibility':eligibility, 'plan_id': plan['plan_id'], 'hypothesis_id': plan['hypothesis_id'],
             'plan_sha256': digest(plan), 'version': contract_version(plan), 'kind': plan['kind'],
             'status': 'INCOMPLETE' if problems else ('COMPLETE_CONTROLLED' if plan['kind'] == 'controlled_comparison' and not fixed else 'COMPLETE_EXPLORATORY'),
@@ -745,7 +746,7 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
             candidate_check(validate_candidate_geometry,module)
         trusted_files = ['orchestrator/autonomy.py','orchestrator/controller.py','orchestrator/experiment_plan.py',
                          'orchestrator/planning_contract.py','orchestrator/experiment_runner.py','orchestrator/sandbox.py','orchestrator/development_feedback.py',
-                         'benchmark/synthetic_geometry.py','scripts/run_candidate.py','scripts/training_phase.py','scripts/paired_controls.py','scripts/feedback_infer.py','scripts/candidate_smoke.py',
+                         'benchmark/synthetic_geometry.py','scripts/run_candidate.py','scripts/training_phase.py','scripts/paired_controls.py','scripts/tensor_bytes.py','scripts/feedback_infer.py','scripts/candidate_smoke.py',
                          'benchmark/train_adapter.py','benchmark/feedback_metrics.py','benchmark/feedback_data.py',
                          'benchmark/feedback_artifacts.py','orchestrator/storage_cleanup.py',
                          'schemas/experiment_plan.schema.json','configs/development_feedback.json']
