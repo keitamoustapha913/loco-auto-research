@@ -83,3 +83,116 @@ agent calls are mocked. The seed-607 incumbent archive for run
 hash verified and its exploratory selection score remained 0.7296111124829123.
 Live Codex compliance with the clarified instructions remains unverified; no new
 agent call or scientific evaluation was performed.
+
+## October 28 checkpoint-loading compatibility repair
+
+Run `9e4069ab-7b82-5218-adfb-3bef31b59278` completed 900.005 seconds of
+training and 136,132 optimizer updates. Its original loader required
+`schedule_trace.json`, but the development worker mounts only the weights,
+checkpoint manifest and one opaque image. All four workers failed in `load()`
+with `ValueError: authentic trace artifact missing or mismatched`. The stored
+trace and weight hashes were valid; the trace was unavailable inside the worker.
+The generic subprocess error incorrectly made this a fatal controller blocker.
+
+The historical candidate remains unchanged at source SHA256
+`0514aeda3d1f0f6e3fcc4c9dfc7550d12925f56a6f974c4af1ba12e5f85b5c45`.
+The separate `candidates/dense_quadrant_group_statistics_loader_v2/model.py`
+revision changes only `load()`. It hashes the exact original sorted-JSON
+serialization of the embedded trace against the authenticated trace digest.
+Missing/unverified/corrupt trace metadata and mismatched weights are rejected.
+An optional sidecar, when present, must still pass the original integrity checks.
+`packaging_repair.json` pins both source identities and original checkpoint hashes.
+No checkpoint bytes or scientific definitions change.
+
+Before scientific training, `execute_run` now creates a two-update disposable
+CPU checkpoint from train/good through the existing training-phase worker, then
+loads it using the actual restricted CPU evaluation worker and allowlist. The
+CPU check precedes CUDA smoke and full training, shares the original job/campaign
+deadline, and uses a representative normal input. Frozen jobs check their copied
+checkpoint directly and need no training interface. No extra input mount is
+allowed. Full-resolution map shape, finite output, inference-state integrity and
+checkpoint immutability use the same production checks as evaluation. This does
+not prove arbitrary later checkpoint contents are valid; evaluation still checks
+its actual frozen checkpoint.
+
+Candidate import/load/predict and adapter validation boundaries emit a structured,
+source-bound failure with stage, exception and traceback. After rechecking frozen
+inputs, the host records `PENDING_REPAIR` evaluation evidence and returns
+`CandidateExecutionError` to the existing bounded recovery loop. The run's training
+status/bytes stay unchanged. The comparison remains INCOMPLETE; subsequent
+review/planning receives the recorded failure rather than replaying the failed
+cell. Existing ten-failure restoration and independent research continuation keep
+the original deadline. Peer cancellation cannot hide the originating exception.
+Unknown worker exits, scorer errors, isolation failures, changed source/checkpoint
+bytes, inference mutation and prohibited optimizer steps remain fatal. Reports are
+candidate-writable diagnostics, never security or integrity attestations.
+
+### Separately authorized evaluation-only recovery
+
+This maintenance does **not** prepare a live-ledger repair, run development scoring,
+resume the terminated campaign, or promote a model. After separate operator
+authorization, use the existing controller evaluation entry point below. Load the
+normal laboratory settings first, so `LOCO_RUNTIME` and the ledger refer to the
+same runtime. Set `revision` to the committed repair source identity from this
+maintenance commit, not a moving working-tree path:
+
+```python
+from pathlib import Path
+from orchestrator.lab_cli import load_settings
+from orchestrator.state_store import StateStore
+from orchestrator.loader_recovery import prepare_loader_repair
+from orchestrator.development_feedback import evaluate_run
+
+runtime, ledger = load_settings()
+store = StateStore(ledger)
+repo = Path.cwd()
+run_id = '9e4069ab-7b82-5218-adfb-3bef31b59278'
+revision = {
+    'git_commit': '<40-character maintenance commit containing the repaired loader>',
+    'path': 'candidates/dense_quadrant_group_statistics_loader_v2/model.py',
+    'source_sha256': '<repaired_source_sha256 from packaging_repair.json>',
+}
+proof = prepare_loader_repair(runtime, store, run_id, revision, repo=repo)
+# The following is a new real-development evaluation and requires authorization.
+summary = evaluate_run(runtime, store, run_id, timeout=600,
+                       personal_mode_authorized=True,
+                       loader_repair_id=proof['repair_id'])
+```
+
+Preparation verifies committed source/checkpoint provenance, allows only a
+`load()` change, and demonstrates exact score/map equality on two deterministic
+RGB fixtures in CPU Bubblewrap. It never trains or reads development data. A
+failure preserves its technical evidence for review instead of silently retrying.
+Disposable checkpoint copies are removed on successful preparation. Recovery
+requires the originating full checkpoint to remain available under existing
+rolling retention; retired or changed checkpoints are rejected.
+
+Reevaluation has a new cache/evaluation identity linked to the original training
+reference and committed repaired loader. It uses the original normal-only
+threshold. Its separate `LOADER_REPAIR_DEVELOPMENT_FEEDBACK` event and tracking
+outbox entry never replace the original feedback or fill a cell in the historical
+comparison. MLflow places repaired metrics and artifacts under `loader_repairs/<repair_id>/`
+and records both source hashes, without replacing historical metric names or
+evaluator tags. The independent bounded evaluation does not reset or resume the old
+campaign clock. The four-cell study remains INCOMPLETE until a separately
+approved scientific protocol satisfies all required cells and conditions.
+
+Regression entry points:
+
+```bash
+LOCO_TEST_BWRAP=1 .venv/bin/python -m pytest -o addopts= -q
+LOCO_TEST_BWRAP=1 LOCO_TEST_SAVED_CHECKPOINT=1 .venv/bin/python -m pytest -o addopts= -q tests/test_checkpoint_loading_recovery.py
+```
+
+The second command also checks the saved October checkpoint read-only using a
+technical RGB image, without opening development images, masks or manifests.
+
+Maintenance verification (October 28, 2026): the full command with both
+`LOCO_TEST_BWRAP=1` and `LOCO_TEST_SAVED_CHECKPOINT=1` passed **793 tests**, with
+no skips. The original campaign remains FAILED, its 12-hour/15-minute/30-minute
+settings are unchanged, and all three original checkpoint artifact hashes still
+match the recorded packaging-repair provenance. No live-ledger repair was
+registered and no campaign, GPU experiment, development scoring or promotion ran.
+A read-only check found two pre-existing exploratory-incumbent settings referring
+to seeds 461 and 1721, rather than the requested seed 863; maintenance leaves
+those settings untouched and does not restore or promote a different model.

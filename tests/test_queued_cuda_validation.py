@@ -23,6 +23,7 @@ def test_smoke_uses_queued_lock_deadline_and_charged_time(tmp_path,monkeypatch,s
     rid=store.create_run('fixture','toy_normal_ae','juice_bottle',config={
         'device':'cuda','timeout_seconds':2,'cuda_smoke_required':True})
     for status in ('IMPLEMENTED','VALIDATED','QUEUED'):store.transition(rid,status)
+    monkeypatch.setattr(experiment_runner,'loading_preflight',lambda *a,**kw:None)  # Separately tested with the real restricted CPU worker.
     monkeypatch.setattr(sandbox,'command',lambda *a,**kw:[sys.executable,*a[4]])
     clock=[0.0]
     def monotonic():

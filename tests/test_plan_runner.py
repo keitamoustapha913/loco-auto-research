@@ -115,7 +115,7 @@ def test_frozen_job_never_calls_train(tmp_path,monkeypatch,inputs):
     source,manifest,config=inputs;run(source,manifest,config,tmp_path/'trained')
     module=load_candidate(source)
     module.train=lambda *a:pytest.fail('frozen baseline was retrained')
-    monkeypatch.setattr('scripts.run_candidate.load_candidate',lambda *a:module)
+    monkeypatch.setattr('scripts.run_candidate.load_candidate',lambda *a,**kw:module)
     output=tmp_path/'frozen';shutil.copytree(tmp_path/'trained/checkpoint',output/'checkpoint')
     config.update(execution_kind='frozen',inference={'mode':'intervention'})
     result=run(source,manifest,config,output)
@@ -175,6 +175,6 @@ def test_runner_rejects_undeclared_diagnostic_output_names(tmp_path,monkeypatch,
     source,manifest,config=inputs
     module=load_candidate(source)
     module.diagnose=lambda *args:{'metrics':{'mean_score':1.,'undeclared':2.}}
-    monkeypatch.setattr('scripts.run_candidate.load_candidate',lambda path:module)
+    monkeypatch.setattr('scripts.run_candidate.load_candidate',lambda path,**kw:module)
     with pytest.raises(ValueError,match='diagnostic returned undeclared metric'):
         run(source,manifest,config,tmp_path/'job')

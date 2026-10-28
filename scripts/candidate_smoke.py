@@ -17,6 +17,36 @@ from scripts.feedback_infer import state_digest
 from scripts.run_candidate import load_image, split_validation_paths
 
 
+def cpu_checkpoint_fixture(module_file, manifest_file, config, output):
+    """Two disposable normal-only updates; never the scientific learning clock.
+
+    Finish the authentic checkpoint writer before testing the restricted loader.
+    This is not a CPU throughput measurement or a scientific experiment.
+    """
+    from scripts.feedback_infer import candidate_boundary, CandidateExecutionFailure
+    from scripts.training_phase import run_training_phases
+    output.mkdir(parents=True, exist_ok=False)
+    manifest, _ = load_manifest(manifest_file)
+    entries = [e for e in manifest['images'] if e['split'] == 'train/good' and e['category'] == config['category']]
+    if not entries:
+        raise ValueError('CPU checkpoint fixture requires authorized train/good')
+    training = output / 'training_good_manifest.json'
+    training.write_text(json.dumps(dict(manifest, images=entries)))
+    fixture = dict(config, device='cpu', validation_smoke=True, steps=2, epochs=1,
+                   expected_optimizer_updates=2, synthetic_evaluation=False)
+    fixture.pop('training_budget_seconds', None)
+    try:
+        with candidate_boundary('checkpoint_fixture', module_file):
+            module = load_candidate(module_file)
+            if config.get('training_budget_seconds') is not None:
+                run_training_phases(module, fixture, training, output/'checkpoint', preflight_steps=2)
+            else:
+                module.train(fixture, training, output/'checkpoint')
+    except CandidateExecutionFailure as exc:
+        (output/'candidate_failure.json').write_text(json.dumps(exc.detail, sort_keys=True))
+        raise
+
+
 def run(module_file, manifest_file, config, output):
     if not str(config.get('device', '')).startswith('cuda') or not torch.cuda.is_available():
         raise ValueError('CUDA smoke requires an available authorized CUDA device')
@@ -114,8 +144,10 @@ def main():
     parser = argparse.ArgumentParser()
     for name in ('module', 'manifest', 'config', 'output'):
         parser.add_argument('--'+name, required=True, type=Path)
+    parser.add_argument('--cpu-checkpoint-only', action='store_true')
     args = parser.parse_args()
-    print(json.dumps(run(args.module, args.manifest, json.loads(args.config.read_text()), args.output)))
+    function = cpu_checkpoint_fixture if args.cpu_checkpoint_only else run
+    print(json.dumps(function(args.module, args.manifest, json.loads(args.config.read_text()), args.output)))
 
 
 if __name__ == '__main__':

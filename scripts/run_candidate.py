@@ -174,7 +174,7 @@ def run(module_file, manifest_file, config, output):
     validation_paths = [p for p, e in zip(paths, manifest['images']) if e['split'] == 'validation/good']
     early_calibration, early_assessment = split_validation_paths(validation_paths)
     validate_diagnostic_resources(config.get('diagnostics', []), len(early_calibration), len(early_assessment))
-    mod = load_candidate(module_file)
+    mod = load_candidate(module_file, inference_only=config.get('execution_kind') == 'frozen')
     # Candidate learning receives only train/good; validation is used later by the runner.
     training_manifest = dict(manifest, images=[e for e in manifest['images'] if e['split'] == 'train/good'])
     if not training_manifest['images']:

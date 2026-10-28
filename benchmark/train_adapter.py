@@ -140,7 +140,7 @@ def load_predictor(module, checkpoint, device, inference_config=None):
     return module.load(checkpoint, device=device)
 
 
-def load_candidate(module_file: str | Path, *, diagnostic_only=False):
+def load_candidate(module_file: str | Path, *, diagnostic_only=False, inference_only=False):
     """Load candidate only from trusted, isolated subprocesses, NEVER the controller."""
     module_file = Path(module_file).resolve(strict=True)
     spec = importlib.util.spec_from_file_location("loco_candidate", module_file)
@@ -148,7 +148,8 @@ def load_candidate(module_file: str | Path, *, diagnostic_only=False):
         raise CandidateContractError("cannot load candidate")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    if not all(callable(getattr(module, name, None)) for name in (("diagnose",) if diagnostic_only else ("train", "load"))):
+    required = ("diagnose",) if diagnostic_only else (("load",) if inference_only else ("train", "load"))
+    if not all(callable(getattr(module, name, None)) for name in required):
         raise CandidateContractError("diagnostic provider must implement diagnose" if diagnostic_only else "candidate must implement train and load")
     return module
 

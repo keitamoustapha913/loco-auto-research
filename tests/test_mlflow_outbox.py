@@ -57,3 +57,39 @@ def test_mlflow_outbox_sync_with_fake_client(tmp_path, monkeypatch, archived):
     assert any(c[0]=='dictionary' and c[1][2]=='retention/model_record.json' for c in calls)
     assert sync_outbox(store)['delivered']==0
     assert sum(c[0]=='create' for c in calls)==1
+
+
+def test_loader_repair_feedback_never_replaces_original_scientific_metric_namespace(tmp_path,monkeypatch):
+    from orchestrator.development_feedback import record_summary,latest_summary
+    monkeypatch.setenv('LOCO_RUNTIME',str(tmp_path))
+    store=StateStore(tmp_path/'controller/experiments.sqlite')
+    rid=store.create_run('technical','fixture','juice_bottle',config={})
+    for state in ('IMPLEMENTED','VALIDATED','QUEUED','RUNNING'):store.transition(rid,state)
+    folder=tmp_path/'jobs'/rid/'feedback/new-evaluation';folder.mkdir(parents=True)
+    store.set_run_result(rid,{'training/duration_seconds':900},artifact_dir=str(folder.parent.parent))
+    store.transition(rid,'COMPLETED');store.set_mlflow_id(rid,'fixture-mlflow')
+    summary=dict(evaluation_id='new-evaluation',loader_repair_id='repair-fixture',
+                 label='technical test only',split_id='technical-only',evaluator_version='fixture',
+                 checkpoint_sha256='same-weights',localization_status='technical-only',
+                 training_source_sha256='original-source',source_sha256='corrected-loader',
+                 artifact_dir=str(folder),metrics={'dev_real/logical_pixel_ap_pooled':.1})
+    (folder/'summary.json').write_text(json.dumps(summary))
+    record_summary(store,rid,summary)
+    assert latest_summary(store,rid) is None
+    metrics=[];tags=[];artifacts=[]
+    class Client:
+        def __init__(self,**kw):pass
+        def log_param(self,*a):pass
+        def log_metric(self,run,key,value):metrics.append(key)
+        def set_tag(self,run,key,value):tags.append((key,value))
+        def log_artifact(self,run,path,**kw):artifacts.append(kw.get('artifact_path'))
+        def set_terminated(self,*a,**kw):pass
+    ml=types.ModuleType('mlflow');ml.set_tracking_uri=lambda uri:None
+    tracking=types.ModuleType('mlflow.tracking');tracking.MlflowClient=Client
+    monkeypatch.setitem(sys.modules,'mlflow',ml);monkeypatch.setitem(sys.modules,'mlflow.tracking',tracking)
+    assert sync_outbox(store)['failed']==0
+    assert 'dev_real/logical_pixel_ap_pooled' not in metrics
+    assert 'loader_repairs/repair-fixture/dev_real/logical_pixel_ap_pooled' in metrics
+    assert not any(k.startswith('evaluation.real_') for k,v in tags)
+    assert ('evaluation.loader_repairs.repair-fixture.inference_source_sha256','corrected-loader') in tags
+    assert 'loader_repairs/repair-fixture/new-evaluation' in artifacts

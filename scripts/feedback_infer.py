@@ -1,6 +1,8 @@
 """Single-image, CPU-only inference worker. Masks and other cases are not mounted."""
 from __future__ import annotations
 import time
+import traceback
+from contextlib import contextmanager
 _IMPORT_STARTED = time.perf_counter()
 import hashlib
 import json
@@ -12,6 +14,43 @@ import torch
 from PIL import Image
 from benchmark.train_adapter import load_candidate, validate_prediction
 _IMPORT_SECONDS = time.perf_counter()-_IMPORT_STARTED
+
+
+class CandidateExecutionFailure(Exception):
+    def __init__(self, detail):
+        self.detail = detail
+        super().__init__(detail['exception'])
+
+
+class InferenceIntegrityError(RuntimeError):
+    """Integrity violations must never become candidate-repair retries."""
+
+
+@contextmanager
+def candidate_boundary(stage, module):
+    """Only explicitly delegated candidate calls/contract validation are recoverable.
+
+    Checkpoint hashing, isolation, trusted decoding/scoring and mutation checks
+    stay outside this boundary. A worker exit alone conveys no error ownership.
+    """
+    try:
+        yield
+    except Exception as exc:
+        if isinstance(exc, InferenceIntegrityError):
+            raise
+        from benchmark.train_adapter import CandidateContractError
+        frames = traceback.extract_tb(exc.__traceback__)
+        candidate_frame = any(Path(f.filename).resolve() == Path(module).resolve() for f in frames)
+        if isinstance(exc,SyntaxError) and exc.filename:
+            candidate_frame = candidate_frame or Path(exc.filename).resolve() == Path(module).resolve()
+        if not candidate_frame and not isinstance(exc, CandidateContractError):
+            raise
+        raise CandidateExecutionFailure({
+            'version': 'candidate-execution-failure-v1', 'ownership': 'candidate',
+            'stage': stage, 'source_sha256': hashlib.sha256(Path(module).read_bytes()).hexdigest(),
+            'exception_type': type(exc).__name__, 'exception': str(exc),
+            'traceback': traceback.format_exc(),
+        }) from exc
 
 
 def state_digest(predictor):
@@ -58,7 +97,8 @@ def state_digest(predictor):
         elif hasattr(value,'__dict__'):
             visit(vars(value))
         else:
-            raise ValueError(f'uninspectable inference state: {type(value).__name__}')
+            from benchmark.train_adapter import CandidateContractError
+            raise CandidateContractError(f'uninspectable inference state: {type(value).__name__}')
     visit(predictor)
     return digest.hexdigest()
 
@@ -82,13 +122,13 @@ def verify_state_integrity():
 def modules_of(predictor):
     if isinstance(predictor,torch.nn.Module):
         return [predictor]
-    return [v for v in vars(predictor).values() if isinstance(v,torch.nn.Module)]
+    return [v for v in getattr(predictor,'__dict__',{}).values() if isinstance(v,torch.nn.Module)]
 
 
 def infer_one(module, checkpoint, image_path, size, output, inference_config=None):
     torch.set_num_threads(2)
     def prohibited(*args,**kwargs):
-        raise RuntimeError('optimizer steps are prohibited in real-development inference')
+        raise InferenceIntegrityError('optimizer steps are prohibited in real-development inference')
     for cls in vars(torch.optim).values():
         if isinstance(cls,type) and issubclass(cls,torch.optim.Optimizer):
             cls.step = prohibited
@@ -100,17 +140,21 @@ def infer_one(module, checkpoint, image_path, size, output, inference_config=Non
     profile['checkpoint_hash_seconds']=time.perf_counter()-phase
     from benchmark.train_adapter import load_predictor
     phase=time.perf_counter()
-    predictor = load_predictor(load_candidate(module), checkpoint, 'cpu', inference_config)
+    with candidate_boundary('checkpoint_load', module):
+        predictor = load_predictor(load_candidate(module, inference_only=True), checkpoint, 'cpu', inference_config)
     profile['model_import_and_load_seconds']=time.perf_counter()-phase
     modules = modules_of(predictor)
     if not modules:
-        raise ValueError('audited inference requires an exposed torch Module on the predictor')
+        from benchmark.train_adapter import CandidateContractError
+        with candidate_boundary('checkpoint_load', module):
+            raise CandidateContractError('audited inference requires an exposed torch Module on the predictor')
     parameters={id(p):p for net in modules for p in net.parameters()}
     trainable_parameters=sum(p.numel() for p in parameters.values() if p.requires_grad)
     for net in modules:
         net.eval(); net.requires_grad_(False)
     phase=time.perf_counter()
-    before = state_digest(predictor)
+    with candidate_boundary('checkpoint_load', module):
+        before = state_digest(predictor)
     profile['initial_state_hash_seconds']=time.perf_counter()-phase
     started = time.perf_counter()
     with torch.inference_mode():
@@ -120,7 +164,8 @@ def infer_one(module, checkpoint, image_path, size, output, inference_config=Non
         profile['decode_resize_seconds']=time.perf_counter()-started
         phase=time.perf_counter()
         x = x.transpose(2,0,1)[None]
-        maps,_ = validate_prediction(predictor.predict(x),(1,3,size,size))
+        with candidate_boundary('prediction', module):
+            maps,_ = validate_prediction(predictor.predict(x),(1,3,size,size))
         profile['prediction_seconds']=time.perf_counter()-phase
         phase=time.perf_counter()
         score = float(maps.max())  # matches normal-only calibration's map maximum
@@ -157,4 +202,10 @@ if __name__=='__main__':
     p.add_argument('--inference-config-json',default='{}')
     a=p.parse_args()
     if not 16<=a.size<=1024: raise ValueError('invalid frozen preprocessing size')
-    infer_one('/candidate/model.py','/inputs/checkpoint_manifest.json','/inputs/image.png',a.size,'/output',json.loads(a.inference_config_json))
+    try:
+        verify_state_integrity()
+        infer_one('/candidate/model.py','/inputs/checkpoint_manifest.json','/inputs/image.png',a.size,'/output',json.loads(a.inference_config_json))
+    except CandidateExecutionFailure as exc:
+        Path('/output/candidate_failure.json').write_text(json.dumps(exc.detail, sort_keys=True))
+        traceback.print_exc()
+        raise SystemExit(1)

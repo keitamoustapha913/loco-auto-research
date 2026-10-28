@@ -24,6 +24,14 @@ from orchestrator.sandbox import command as sandbox_command
 REPO=Path(__file__).resolve().parents[1]
 
 
+class SubprocessStageError(RuntimeError):
+    """A failed worker is unclassified until its execution boundary is checked."""
+
+
+class FeedbackCancelled(RuntimeError):
+    """Cancellation carries no evidence about the failing peer's ownership."""
+
+
 def latest_summary(store,run_id):
     with store.connect() as con:
         row=con.execute("SELECT payload_json FROM events WHERE run_id=? AND kind='REAL_DEVELOPMENT_FEEDBACK' ORDER BY id DESC LIMIT 1",(run_id,)).fetchone()
@@ -37,8 +45,9 @@ def record_summary(store,run_id,summary):
         con.execute('BEGIN IMMEDIATE')
         row=dict(con.execute('SELECT * FROM runs WHERE run_id=?',(run_id,)).fetchone())
         if con.execute('SELECT 1 FROM tracking_outbox WHERE event_key=?',(key,)).fetchone(): return
+        kind = 'LOADER_REPAIR_DEVELOPMENT_FEEDBACK' if summary.get('loader_repair_id') else 'REAL_DEVELOPMENT_FEEDBACK'
         con.execute('INSERT INTO events(run_id,time,kind,payload_json) VALUES(?,?,?,?)',
-                    (run_id,time.time(),'REAL_DEVELOPMENT_FEEDBACK',json.dumps(summary,sort_keys=True)))
+                    (run_id,time.time(),kind,json.dumps(summary,sort_keys=True)))
         payload={k:row[k] for k in ('run_id','status','category','stage','candidate_id','hypothesis_id','git_sha',
                     'manifest_sha256','artifact_dir','created_at','started_at','finished_at','gpu_seconds','error')}
         payload.update(metrics=json.loads(row['metrics_json']),params=json.loads(row['config_json']),feedback=summary)
@@ -69,14 +78,14 @@ def run_bounded(command, log_path, seconds, cancel=None):
         try:
             while process.poll() is None:
                 if time.monotonic() >= deadline: raise TimeoutError('bounded evaluation stage deadline reached')
-                if cancel and cancel(): raise RuntimeError('feedback cancelled')
+                if cancel and cancel(): raise FeedbackCancelled('feedback cancelled')
                 time.sleep(.05)
         finally:
             if process.poll() is None:
                 os.killpg(process.pid,signal.SIGKILL)
                 process.wait()
         if process.returncode:
-            raise RuntimeError(f'evaluation stage failed with exit {process.returncode}; inspect {log_path.name}')
+            raise SubprocessStageError(f'evaluation stage failed with exit {process.returncode}; inspect {log_path}')
 
 
 
@@ -112,7 +121,7 @@ def feedback_identity(manifest, run, config, before, size, threshold, workers=No
     identity = {'version':'frozen-feedback-cache-v1','manifest':manifest,
         'checkpoint_sha256':before['checkpoint'],'checkpoint_manifest_sha256':before['metadata'],
         'source_sha256':before['source'],'training_manifest_sha256':run['manifest_sha256'],
-        'inference_configuration':config.get('inference',{}),'preprocessing_size':size,
+        'inference_configuration':config.get('inference',{}),'loader_repair_id':config.get('loader_repair_id'),'preprocessing_size':size,
         'normal_only_threshold':threshold,'device':'cpu','cpu_workers':cpu_worker_count() if workers is None else workers,'evaluator_version':VERSION,
         'worker_sha256':sha256_file(REPO/'scripts/feedback_infer.py'),
         'scorer_sha256':sha256_file(REPO/'benchmark/feedback_metrics.py'),
@@ -188,13 +197,13 @@ def reuse_feedback_artifacts(summary, cache_key, job_root, output, config, run, 
     return summary
 
 
-def evaluate_run(runtime,store,run_id,*,timeout=600,cancel=None,personal_mode_authorized=False,deadline=None):
+def evaluate_run(runtime,store,run_id,*,timeout=600,cancel=None,personal_mode_authorized=False,deadline=None,loader_repair_id=None):
     if not personal_mode_authorized:
         raise PermissionError('bounded evaluation requires explicit personal Bubblewrap authorization')
     run=store.get_run(run_id)
     configuration=json.loads(run['config_json']) if run else {}
     timed=False
-    if configuration.get('campaign_id'):
+    if configuration.get('campaign_id') and loader_repair_id is None:
         from orchestrator.campaign_state import CampaignState
         from orchestrator.campaign_config import operation_seconds,operation_cancelled,time_based
         campaigns=CampaignState(store);row=campaigns.get(configuration['campaign_id'])
@@ -211,10 +220,12 @@ def evaluate_run(runtime,store,run_id,*,timeout=600,cancel=None,personal_mode_au
     lock_path=runtime/'controller/feedback.lock'
     with lock_path.open('a+') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if loader_repair_id is not None:
+            return _evaluate(runtime,store,run_id,timeout,cancel,loader_repair_id=loader_repair_id)
         return _evaluate(runtime,store,run_id,timeout,cancel)
 
 
-def _evaluate(runtime,store,run_id,timeout,cancel):
+def _evaluate(runtime,store,run_id,timeout,cancel,loader_repair_id=None):
     started=time.monotonic()
     run=store.get_run(run_id)
     if not run or run['status'] not in {'COMPLETED','REVIEWED','PROMOTED','REJECTED'}:
@@ -229,7 +240,7 @@ def _evaluate(runtime,store,run_id,timeout,cancel):
     from orchestrator.campaign_state import CampaignState
     from orchestrator.campaign_config import time_based
     campaign=CampaignState(store).get(config['campaign_id']) if config.get('campaign_id') else None
-    timed=bool(campaign and time_based(json.loads(campaign['config_json'])))
+    timed=bool(campaign and time_based(json.loads(campaign['config_json'])) and loader_repair_id is None)
     provenance=json.loads((job/'run_manifest.json').read_text())
     checkpoint=job/'checkpoint/model.pt'; checkpoint_meta=job/'checkpoint/checkpoint_manifest.json'
     good,_=load_manifest(runtime/'good_manifest.json')
@@ -240,6 +251,11 @@ def _evaluate(runtime,store,run_id,timeout,cancel):
         provenance['good_manifest_sha256']!=manifest_fingerprint(good) or
         run['manifest_sha256']!=manifest_fingerprint(good)):
         raise ValueError('source, checkpoint or normal-learning provenance changed')
+    repair = None
+    if loader_repair_id is not None:
+        from orchestrator.loader_recovery import verify_repair
+        module,repair=verify_repair(runtime,store,run_id,loader_repair_id,REPO)
+        config=dict(config,loader_repair_id=loader_repair_id)
     threshold=json.loads(run['metrics_json']).get('normal/threshold')
     if threshold is None: raise ValueError('separate normal-only calibrated threshold is required')
     before={str(p):sha256_file(p) for p in (module,checkpoint,checkpoint_meta,job/'run_manifest.json')}
@@ -279,9 +295,11 @@ def _evaluate(runtime,store,run_id,timeout,cancel):
     empty=output/'empty_data'; empty.mkdir()
     rows=[]
     aborted=threading.Event()
+    failures=[]
+    failure_lock=threading.Lock()
     try:
         def infer_case_inner(pair):
-            if aborted.is_set():raise RuntimeError('peer feedback worker failed')
+            if aborted.is_set():raise FeedbackCancelled('peer feedback worker failed')
             index,entry=pair
             if cancel and cancel(): raise RuntimeError('feedback cancelled by campaign stop')
             remaining=timeout-(time.monotonic()-started)
@@ -292,8 +310,21 @@ def _evaluate(runtime,store,run_id,timeout,cancel):
                 ['-m','scripts.feedback_infer','--size',str(provenance['size']),
                  '--inference-config-json',json.dumps(config.get('inference', {}))],use_gpu=False,
                 input_files={'model.pt':checkpoint,'checkpoint_manifest.json':checkpoint_meta,
-                             'image.png':data_root/entry['path']}, pinned_source=bool(config.get('frozen_baseline')))
-            run_bounded(command, folder/'worker.log', remaining if timed else min(30,remaining), lambda:aborted.is_set() or bool(cancel and cancel()))
+                             'image.png':data_root/entry['path']}, pinned_source=bool(config.get('frozen_baseline')) or repair is not None)
+            try:
+                run_bounded(command, folder/'worker.log', remaining if timed else min(30,remaining), lambda:aborted.is_set() or bool(cancel and cancel()))
+            except SubprocessStageError:
+                check_frozen_inputs()
+                from orchestrator.controller_errors import candidate_subprocess_failure
+                failure = candidate_subprocess_failure(folder, before[str(module)])
+                if failure:
+                    detail = dict(failure.detail, run_id=run_id, evaluation_id=eval_id,
+                                  candidate_source=str(module), status='PENDING_REPAIR',
+                                  checkpoint_sha256=before[str(checkpoint)],
+                                  checkpoint_manifest_sha256=before[str(checkpoint_meta)])
+                    from orchestrator.controller_errors import CandidateExecutionError
+                    raise CandidateExecutionError(detail) from failure
+                raise
             worker_seconds=time.monotonic()-case_started
             validate_worker_outputs(folder, entry['width'], entry['height'])
             result=json.loads((folder/'inference.json').read_text())
@@ -311,11 +342,21 @@ def _evaluate(runtime,store,run_id,timeout,cancel):
             return row
         def infer_case(pair):
             try:return infer_case_inner(pair)
-            except BaseException:
+            except Exception as exc:
+                with failure_lock:failures.append(exc)
                 aborted.set()
                 raise
         inference_started=time.monotonic()
-        rows=run_isolated_cases(enumerate(manifest['images']),infer_case,workers=workers)
+        try:
+            rows=run_isolated_cases(enumerate(manifest['images']),infer_case,workers=workers)
+        except Exception:
+            from orchestrator.controller_errors import CandidateExecutionError
+            substantive=[e for e in failures if not isinstance(e,FeedbackCancelled)]
+            # A peer cancellation must not hide the original exception; any
+            # concurrent unclassified/integrity failure takes precedence.
+            if substantive:
+                raise next((e for e in substantive if not isinstance(e,CandidateExecutionError)),substantive[0])
+            raise
         inference_wall=time.monotonic()-inference_started
         check_frozen_inputs()
         def check():
@@ -356,7 +397,12 @@ def _evaluate(runtime,store,run_id,timeout,cancel):
                  'cuda_inference_memory_status':'unavailable: CPU inference; no CUDA measurement',
                  'localization_status':LOCALIZATION_STATUS,'localization_blocker':'Official download still HTTP 404; compatible scorer uses published definition, not verified original-code equivalence.',
                  'artifact_dir':str(output),'status':'COMPLETE_COMPATIBLE_DEVELOPMENT'}
-        if config.get('plan_sha256'):
+        if repair is not None:
+            summary.update(loader_repair_id=loader_repair_id,loader_revision=repair['loader_revision'],
+                           training_reference=repair['training_reference'],
+                           training_source_sha256=repair['training_reference']['source_sha256'],
+                           original_comparison_unchanged=True)
+        elif config.get('plan_sha256'):
             summary.update(plan_id=config['plan_id'], plan_sha256=config['plan_sha256'],
                            plan_arm=config['plan_arm'], seed=config['seed'],
                            plan_pair_seed=config.get('plan_pair_seed',config['seed']),
@@ -368,8 +414,12 @@ def _evaluate(runtime,store,run_id,timeout,cancel):
         record_summary(store,run_id,summary)
         return summary
     except Exception as exc:
-        (output/'failure.json').write_text(json.dumps({'error':str(exc),'elapsed_seconds':time.monotonic()-started}))
+        detail = {'error':str(exc),'elapsed_seconds':time.monotonic()-started,
+                  'artifact_dir':str(output), **getattr(exc,'detail',{})}
+        (output/'failure.json').write_text(json.dumps(detail))
         with store.connect() as con:
             con.execute('INSERT INTO events(run_id,time,kind,payload_json) VALUES(?,?,?,?)',
-                        (run_id,time.time(),'REAL_FEEDBACK_FAILED',json.dumps({'error':str(exc),'artifact_dir':str(output)})))
+                        (run_id,time.time(),'REAL_FEEDBACK_FAILED',json.dumps(detail)))
+        from orchestrator.mlflow_tracker import enqueue_run_tracking
+        enqueue_run_tracking(store,run_id,artifact_dir=job,event_key_suffix='feedback-failed:'+eval_id)
         raise

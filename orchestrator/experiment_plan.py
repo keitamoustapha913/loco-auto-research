@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 
 from jsonschema import validate
-from orchestrator.controller_errors import CandidateValidationError
+from orchestrator.controller_errors import CandidateValidationError, CandidateExecutionError
 
 REPO = Path(__file__).resolve().parents[1]
 VERSION = 'experiment-plan-v1.0'
@@ -745,7 +745,7 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
             from orchestrator.controller_errors import candidate_check
             candidate_check(validate_candidate_geometry,module)
         trusted_files = ['orchestrator/autonomy.py','orchestrator/controller.py','orchestrator/experiment_plan.py',
-                         'orchestrator/planning_contract.py','orchestrator/experiment_runner.py','orchestrator/sandbox.py','orchestrator/development_feedback.py',
+                         'orchestrator/planning_contract.py','orchestrator/experiment_runner.py','orchestrator/sandbox.py','orchestrator/development_feedback.py','orchestrator/loader_recovery.py',
                          'benchmark/synthetic_geometry.py','scripts/run_candidate.py','scripts/training_phase.py','scripts/paired_controls.py','scripts/tensor_bytes.py','scripts/feedback_infer.py','scripts/candidate_smoke.py',
                          'benchmark/train_adapter.py','benchmark/feedback_metrics.py','benchmark/feedback_data.py',
                          'benchmark/feedback_artifacts.py','orchestrator/storage_cleanup.py',
@@ -877,6 +877,14 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
             campaigns.set_status(campaign_id,'LIMIT_REACHED',error)
     except PermissionError as exc:
         record_result(store, campaigns, campaign_id, plan, campaigns.runs(campaign_id), runtime, str(exc))
+        raise
+    except CandidateExecutionError as exc:
+        # Preserve completed training and the immutable incomplete matrix. The
+        # ordinary bounded recovery loop receives the actionable loader failure;
+        # subsequent planning/review must use a new source revision, never replay
+        # the known failed evaluation or rewrite a pinned comparison.
+        campaigns.event(campaign_id,'CANDIDATE_EXECUTION_FAILED',**exc.detail)
+        record_result(store,campaigns,campaign_id,plan,campaigns.runs(campaign_id),runtime,str(exc))
         raise
     except (CandidateValidationError,TimeoutError) as exc:
         error = f'{type(exc).__name__}: {exc}'

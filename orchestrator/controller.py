@@ -153,7 +153,7 @@ def _budgeted_invoke_once(store, role, repo_root, schema, prompt, campaign=None,
             from orchestrator.campaign_config import agent_seconds
             kwargs['timeout'] = min(float(kwargs.get('timeout', agent_seconds(config))), agent_seconds(config), remaining)
         recent_failures = [e for e in campaigns.events(campaign_id,100)
-                           if e['kind'] in {'ATTEMPT_FAILED','VALIDATION_FAILED','PLAN_REVIEW_FAILED','CONTROLLER_ERROR','RECOVERY_RESTORED'}][:10]
+                           if e['kind'] in {'ATTEMPT_FAILED','VALIDATION_FAILED','PLAN_REVIEW_FAILED','CONTROLLER_ERROR','RECOVERY_RESTORED','CANDIDATE_EXECUTION_FAILED'}][:10]
         if recent_failures:
             prompt += '\nRecent exact campaign failures (do not erase or rename them): '+json.dumps(recent_failures)
     if role in {'researcher', 'critic'} and not kwargs.get('personal_mode'):

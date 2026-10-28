@@ -159,7 +159,7 @@ def test_inference_state_and_alignment(tmp_path,monkeypatch):
         if isinstance(cls,type) and issubclass(cls,torch.optim.Optimizer): monkeypatch.setattr(cls,'step',cls.step)
     cp=tmp_path/'checkpoint_manifest.json';cp.write_text('{}');(tmp_path/'model.pt').write_bytes(b'frozen')
     image=tmp_path/'image.png';Image.new('RGB',(80,160),(100,50,30)).save(image)
-    monkeypatch.setattr(fi,'load_candidate',lambda p:types.SimpleNamespace(load=lambda *a,**kw:predictor))
+    monkeypatch.setattr(fi,'load_candidate',lambda p,**kw:types.SimpleNamespace(load=lambda *a,**kw:predictor))
     fi.infer_one('fixture',cp,image,16,tmp_path)
     assert np.load(tmp_path/'map.npy').shape==(160,80)
     meta=json.loads((tmp_path/'inference.json').read_text())
@@ -214,7 +214,7 @@ def test_training_interface_receives_train_good_only(tmp_path,monkeypatch):
     def train(config,path,output):
         observed.extend(json.loads(path.read_text())['images'])
         raise StopAfterBoundary()
-    monkeypatch.setattr(runner,'load_candidate',lambda p:types.SimpleNamespace(train=train))
+    monkeypatch.setattr(runner,'load_candidate',lambda p,**kw:types.SimpleNamespace(train=train))
     with pytest.raises(StopAfterBoundary): runner.run('fixture',mp,{'size':16},tmp_path/'output')
     assert observed and all(e['split']=='train/good' for e in observed)
     assert len(observed)<len(manifest['images'])
@@ -232,7 +232,7 @@ def test_checkpoint_mutation_rejected(tmp_path,monkeypatch):
             return {'anomaly_maps':np.zeros((1,1,16,16)), 'image_scores':np.zeros(1)}
     cp=tmp_path/'checkpoint_manifest.json';cp.write_text('{}');(tmp_path/'model.pt').write_bytes(b'original')
     im=tmp_path/'image.png';Image.new('RGB',(80,160)).save(im)
-    monkeypatch.setattr(fi,'load_candidate',lambda p:types.SimpleNamespace(load=lambda *a,**kw:Predictor()))
+    monkeypatch.setattr(fi,'load_candidate',lambda p,**kw:types.SimpleNamespace(load=lambda *a,**kw:Predictor()))
     with pytest.raises(ValueError,match='checkpoint changed'): fi.infer_one('fixture',cp,im,16,tmp_path)
 
 

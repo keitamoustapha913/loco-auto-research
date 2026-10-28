@@ -278,6 +278,97 @@ def certify_completed_learning(store, run, folder):
     return receipt
 
 
+def restricted_checkpoint_preflight(repo_root, module, checkpoint, output, image, size,
+                                    inference=None, timeout=30, cancel=None, pinned_source=False):
+    """Production CPU worker, exact evaluation mounts, no dataset/trace sidecars."""
+    from orchestrator.sandbox import command
+    from orchestrator.development_feedback import run_bounded, SubprocessStageError, validate_worker_outputs
+    from orchestrator.controller_errors import candidate_subprocess_failure
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=False)
+    empty = output/'empty_data'; empty.mkdir()
+    checkpoint = Path(checkpoint)
+    if checkpoint.is_symlink():
+        raise PermissionError('restricted checkpoint directory must not redirect reads')
+    for name in ('model.pt','checkpoint_manifest.json'):
+        path=checkpoint/name
+        if path.is_symlink() or not path.resolve().is_relative_to(checkpoint.resolve()):
+            raise PermissionError('restricted checkpoint input must not redirect reads')
+        if not path.is_file():
+            raise CandidateValidationError('restricted loader missing required checkpoint file: '+name)
+    frozen = {p:sha256(p) for p in (Path(module), checkpoint/'model.pt', checkpoint/'checkpoint_manifest.json')}
+    cmd = command(repo_root, module, empty, output,
+        ['-m', 'scripts.feedback_infer', '--size', str(size),
+         '--inference-config-json', json.dumps(inference or {})],
+        input_files={'model.pt':checkpoint/'model.pt', 'checkpoint_manifest.json':checkpoint/'checkpoint_manifest.json',
+                     'image.png':image}, pinned_source=pinned_source)
+    failure = None
+    try:
+        run_bounded(cmd, output/'worker.log', timeout, cancel)
+    except SubprocessStageError:
+        failure = candidate_subprocess_failure(output, frozen[Path(module)])
+        if failure is None:
+            raise
+    finally:
+        if any(sha256(p) != value for p,value in frozen.items()):
+            raise PermissionError('restricted preflight source/checkpoint changed')
+    if failure:
+        raise failure
+    from PIL import Image
+    with Image.open(image) as im:
+        width,height = im.size
+    validate_worker_outputs(output, width, height)
+    import numpy as np
+    heatmap = np.load(output/'map.npy', allow_pickle=False)
+    if heatmap.shape != (height,width) or not np.isfinite(heatmap).all():
+        raise CandidateValidationError('restricted preflight invalid aligned heatmap')
+    return json.loads((output/'inference.json').read_text())
+
+
+def loading_preflight(run, store, repo_root, manifest_path, runtime, job_dir, module,
+                      input_dir, config_path, timeout, cancel=None):
+    """Before any scientific training, build disposable CPU weights if needed."""
+    from orchestrator.sandbox import command, write_sandbox_manifest
+    from orchestrator.development_feedback import run_bounded, SubprocessStageError
+    from orchestrator.controller_errors import candidate_subprocess_failure
+    from benchmark.data_guard import load_manifest
+    config = json.loads(run['config_json'])
+    deadline = time.monotonic() + timeout
+    root = job_dir/'loading_preflight'; root.mkdir()
+    empty = root/'empty_data'; empty.mkdir()
+    if config.get('execution_kind') == 'frozen':
+        checkpoint = job_dir/'checkpoint'
+    else:
+        source_hash=sha256(module)
+        manifest, data = write_sandbox_manifest(manifest_path, input_dir)
+        command_line = command(repo_root, module, data, root,
+            ['-m','scripts.candidate_smoke','--cpu-checkpoint-only','--module','/candidate/model.py',
+             '--manifest','/inputs/good_manifest.json','--config','/inputs/config.json','--output','/output/fixture'],
+            input_files={'config.json':config_path, 'good_manifest.json':manifest})
+        try:
+            run_bounded(command_line, root/'fixture.log', timeout, cancel)
+        except SubprocessStageError:
+            if sha256(module)!=source_hash:
+                raise PermissionError('candidate source changed during checkpoint fixture')
+            failure = candidate_subprocess_failure(root/'fixture', source_hash)
+            if failure:raise failure
+            raise
+        if sha256(module)!=source_hash:
+            raise PermissionError('candidate source changed during checkpoint fixture')
+        checkpoint = root/'fixture/checkpoint'
+    manifest, paths = load_manifest(manifest_path)
+    image = next(p for e,p in zip(manifest['images'],paths)
+                 if e['split']=='train/good' and e['category']==run['category'])
+    result = restricted_checkpoint_preflight(repo_root,module,checkpoint,root/'normal',image,
+        config.get('size',128),config.get('inference'),deadline-time.monotonic(),cancel,
+        pinned_source=bool(config.get('frozen_baseline')))
+    with store.connect() as con:
+        con.execute('INSERT INTO events(run_id,time,kind,payload_json) VALUES(?,?,?,?)',
+            (run['run_id'],time.time(),'RESTRICTED_LOADING_PREFLIGHT',json.dumps({
+                'status':'PASSED','source_sha256':sha256(module),'checkpoint_sha256':sha256(checkpoint/'model.pt'),
+                'disposable':config.get('execution_kind')!='frozen','inference':result})))
+
+
 def execute_run(run: dict, store: StateStore, repo_root: Path, manifest_path: Path, runtime: Path,
                 personal_mode_authorized=False, cancel=None):
     """Never execute untrusted candidate in controller process.
@@ -345,6 +436,21 @@ def execute_run(run: dict, store: StateStore, repo_root: Path, manifest_path: Pa
         environment = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8'}
     timeout = (max_job_seconds(config) if config.get('plan_contract_version') in {'experiment-plan-v2.0','experiment-plan-v3.0','experiment-plan-v4.0'} else
                min(max_job_seconds(config), int(config.get("timeout_seconds", max_job_seconds(config)))))
+    started = time.monotonic()
+    if isolated:
+        from orchestrator.controller_errors import CandidateExecutionError
+        try:
+            loading_preflight(run,store,repo_root,manifest_path,runtime,job_dir,module_file,
+                              input_dir,config_path,min(120,timeout),cancel)
+        except (CandidateValidationError, TimeoutError) as exc:
+            detail = getattr(exc,'detail',{'stage':'restricted_loading_preflight','error':str(exc)})
+            with store.connect() as con:
+                con.execute('INSERT INTO events(run_id,time,kind,payload_json) VALUES(?,?,?,?)',
+                    (run['run_id'],time.time(),'CANDIDATE_EXECUTION_FAILED',json.dumps(detail)))
+            store.set_run_result(run['run_id'],{},gpu_seconds=0,artifact_dir=str(job_dir))
+            store.transition(run['run_id'],'FAILED',reason=str(exc),expect='RUNNING')
+            enqueue_run_tracking(store,run['run_id'],artifact_dir=job_dir)
+            return 'FAILED'
     stages = []
     if config.get('cuda_smoke_required'):
         if not config.get('device', '').startswith('cuda'):
@@ -357,7 +463,6 @@ def execute_run(run: dict, store: StateStore, repo_root: Path, manifest_path: Pa
         del smoke_command[result_index:result_index+2]
         stages.append(('cuda_smoke', smoke_command, timeout if config.get('campaign_configuration_version')=='campaign-time-v1' else min(30, timeout)))
     stages.append(('pilot', command, timeout))
-    started = time.monotonic()
     deadline = started + timeout  # v2 shares the original campaign deadline; legacy shares its job allowance.
     smoke_seconds = 0.0
     status = 'COMPLETED'

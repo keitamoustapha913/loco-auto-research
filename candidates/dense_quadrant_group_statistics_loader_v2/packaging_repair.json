@@ -1,0 +1,14 @@
+{
+  "version": "checkpoint-loader-packaging-repair-v1",
+  "original_run_id": "9e4069ab-7b82-5218-adfb-3bef31b59278",
+  "original_git_commit": "bc261285e29ceefcca3953c8863cc7e8dee490a5",
+  "original_source_sha256": "0514aeda3d1f0f6e3fcc4c9dfc7550d12925f56a6f974c4af1ba12e5f85b5c45",
+  "repaired_source_sha256": "793d9b52b14fbc157fe5e8542554173db2f8daab8e2ee61f3cecf1b201fda005",
+  "scope": "Only load(): authenticate the original embedded schedule trace; model architecture, training and predict are byte-for-byte unchanged outside load().",
+  "checkpoint_sha256": "148a0b17508afadfbb29e2060355090cd004430267dbbdf42438ffa8faec2ca8",
+  "checkpoint_manifest_sha256": "9b7bbf142267575041664a07c9d4ada7a017a521876f87091e0f15204cd4fcfe",
+  "trace_artifact_sha256": "86421a130b53e2e3a626d3612115002d608692ad833f25ea7520ef8f6bcbcdf2",
+  "verification": "Exact CPU score and restored-map equality on technical RGB fixtures; no real-development evaluation authorized or performed.",
+  "original_comparison_status": "INCOMPLETE",
+  "external_weights": []
+}
