@@ -90,7 +90,9 @@ def test_model_investigation_observations_redact_real_case_identities(model_lab)
     assert observed['artifacts']['training_timing.json']['duration_seconds']==900
     assert observed['artifacts']['development_case_metrics.json']['per_image_measurements']==[{'primary_ap':.4}]
     assert observed['real_development_aggregate_diagnostics']['logical_anomalies']['count']==1
-    assert 'No recorded loss/gradient trajectory' in observed['unavailable'][0]
+    assert observed['training_trajectory']['status']=='RECORDED_NOT_EXPORTED'
+    assert 'Training trajectory export status' in observed['unavailable'][0]
+    assert 'No recorded loss/gradient trajectory' not in encoded
     target=folder/'training_audit.json';target.unlink(missing_ok=True);target.symlink_to(folder/'checkpoint/model.pt')
     with pytest.raises(PermissionError,match='unsafe research observation'):
         investigation_observations(store,row,feedback)

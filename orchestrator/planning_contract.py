@@ -58,6 +58,13 @@ def baseline_capability(store, reference, repo_root):
     load=next((n for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name=='load'),None)
     # Match train_adapter.load_predictor: **kwargs alone is not acknowledgement.
     named=bool(load and 'inference_config' in [a.arg for a in load.args.args+load.args.kwonlyargs])
+    literal_inference=None
+    for node in tree.body:
+        if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='INFERENCE' for t in node.targets):
+            try:
+                value=ast.literal_eval(node.value)
+                if isinstance(value,dict):literal_inference=value
+            except (ValueError,TypeError):pass
     provenance_path=Path(row['artifact_dir'])/('host_verified_training.json' if row.get('status') in {'FAILED','OOM'} else 'run_manifest.json')
     provenance=json.loads(provenance_path.read_text())
     audit=provenance.get('training_audit',{})
@@ -67,6 +74,9 @@ def baseline_capability(store, reference, repo_root):
     replication=(explicit_schedule or timed_schedule) and all(k in audit for k in ('seed','optimizer_updates','source_exposures'))
     return {'reference':reference,'configuration':configuration,'recorded_inference':configuration.get('inference',{}),
             'named_inference_config_parameter':named,'requires_exact_inference':True,'frozen_training_overrides':{},
+            'inference_contract':{'validation':'exact recorded configuration; other historical settings are unverified',
+                'source_sha256':reference.get('source_sha256'),'literal_defaults':literal_inference,
+                'note':'A named loader argument is not proof of support for arbitrary keys/values. Dependent frozen arms inherit this immutable source. A new wrapper needs distinct source identity and a separately validated plan.'},
             'required_image_size':configuration.get('size'),'actual_training_seed':configuration.get('seed'),
             'replication_audit_evidence_available':replication,
             'replication_note':'Exact source/configuration may be proposed for additional seeds; implementation validation still applies.' if replication else 'Missing explicit training settings/audit; do not invent defaults or claim matched seed replication.'}
@@ -202,7 +212,23 @@ def inspect_plan(plan, store=None, repo_root=None):
         for ref in plan['baselines']:
             try:capabilities[ref['baseline_id']]=baseline_capability(store,ref,repo_root or REPO)
             except (ValueError,OSError,subprocess.SubprocessError) as exc:issues.append({'code':'BASELINE_INTEGRITY','baseline_id':ref['baseline_id'],'message':str(exc)})
+        inherited={}
         for arm in plan['arms']:
+            # Follow every frozen source chain, including chains through another
+            # dependent arm. Candidate workspace edits cannot change this loader.
+            origins=set(arm['baseline_by_seed'].values()) if arm['execution']=='frozen' else set()
+            if arm['execution']=='frozen' and arm['source_arm_id']:
+                origins=inherited.get(arm['source_arm_id'],set())
+                for bid in sorted(origins):
+                    cap=capabilities.get(bid)
+                    if cap and (arm['inference']!=cap['recorded_inference'] or
+                                (arm['inference'] and not cap['named_inference_config_parameter'])):
+                        issues.append({'code':'UNSUPPORTED_FROZEN_INFERENCE','arm':arm['arm_id'],
+                            'baseline_id':bid,'source_sha256':cap['reference'].get('source_sha256'),
+                            'expected':cap['recorded_inference'],'requested':arm['inference'],
+                            'loader_contract':cap.get('inference_contract'),
+                            'message':'Dependent frozen arm inherits immutable historical load() source. Requested settings are not verified by its recorded loader contract; rejected before registration or worker dispatch. Editing the candidate or diagnostic provider cannot repair this source. Use exact recorded inference, or propose a distinct-source wrapper with compatible checkpoint provenance in a separately validated plan. Do not retry the same immutable loader.'})
+            inherited[arm['arm_id']]=origins
             if not arm['baseline_by_seed']:continue
             for bid in set(arm['baseline_by_seed'].values()):
                 cap=capabilities.get(bid)
@@ -257,7 +283,7 @@ def planning_instructions(capabilities=(), *, time_only=True):
         'controlled_variables':'Names of real training keys, not sentences. Values must be declared, equal across arms and recorded in every frozen baseline.',
         'matched_training_controls_for_confirmation':['batch_size','size',*MATCHED_SAMPLING_CONTROLS] if time_only else list(MATCHED_TRAINING_CONTROLS),
         'diagnostic_measurements':'diagnostics[].required_metrics is authoritative. For source=diagnostic use diagnostic_id/metric; diagnostic/diagnostic_id/metric is a storage alias accepted only for the same declared metric. Never duplicate requests via aliases or invent metric names. Paired metric names must be declared.',
-        'frozen_inference':'Copy recorded_inference exactly; {} encodes [] in wire settings. Never invent loader options.',
+        'frozen_inference':'Copy recorded_inference exactly; {} encodes [] in wire settings. Never invent loader options. source_arm_id chains rooted in historical checkpoints inherit the exact same immutable loader contract. Candidate/diagnostic-provider edits cannot repair it; use a distinct-source wrapper and a separately validated plan for new inference behavior.',
         'normal_diagnostic_inputs':'diagnose receives separate calibration_good_images, calibration_source_ids and assessment_source_ids from validation/good, plus frozen_normal_threshold. Declare min_calibration_images/min_assessment_images in config; no assessment calibration, real anomalies or masks.',
         'fixed_checkpoint':'Declare the actual fixed seed; pairing indices are not independent baseline training. Such comparisons are exploratory and cannot confirm a champion.',
         'evidence_level':'Agent kind is intent only. Trusted admission/completion derives eligibility; text cannot authorize promotion.',

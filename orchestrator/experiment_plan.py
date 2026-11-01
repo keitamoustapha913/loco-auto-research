@@ -324,6 +324,155 @@ def verify_baseline(store, expected, repo_root=REPO):
     return source, row
 
 
+def training_trajectory_observations(store, row):
+    """Read numeric learning evidence, never weights or candidate code.
+
+    A retained hash or trusted training receipt binds the manifest to this run.
+    Candidate-authored curves remain observations, not trusted convergence claims.
+    Frozen diagnostics refer to the originating learning run, not zero new updates.
+    """
+    from orchestrator.rolling_retention import availability, read_text, _safe
+    runtime=store.path.parent.parent if store.path.parent.name=='controller' else store.path.parent
+    original=row['run_id'];seen=set()
+    while True:
+        if row['run_id'] in seen or len(seen)>=16:
+            return {'status':'RECORDED_NOT_EXPORTED','reason':'Invalid frozen learning provenance chain'}
+        seen.add(row['run_id']);cfg=json.loads(row['config_json'])
+        reference=cfg.get('frozen_baseline')
+        if not reference:break
+        parent=store.get_run(reference['run_id'])
+        if not parent:
+            return {'status':'MISSING','reason':'Originating learning record unavailable'}
+        parent_cfg=json.loads(parent['config_json'])
+        if (reference.get('configuration_sha256')!=digest(parent_cfg) or
+            reference.get('source_sha256')!=parent_cfg.get('model_sha256')):
+            return {'status':'RECORDED_NOT_EXPORTED','reason':'Frozen learning provenance does not match originating run'}
+        row=parent
+    def sha(v):return v if isinstance(v,str) and re.fullmatch('[0-9a-f]{64}',v) else None
+    provenance={'observation_run_id':original,'learning_run_id':row['run_id'],
+                'source_sha256':sha(cfg.get('model_sha256')), 'training_source_sha256':sha(row.get('manifest_sha256')),
+                'configuration_sha256':digest(cfg)}
+    result={'status':'MISSING','provenance':provenance,
+            'interpretation':'Candidate-recorded normal-only learning observations; hashes bind attribution, not scientific validity. No convergence or real-localization improvement inferred.'}
+    if not row.get('artifact_dir'):
+        return dict(result,reason='No recorded model artifacts; whether trajectories were measured is unknown')
+    folder=runtime/'jobs'/row['run_id']
+    if Path(row['artifact_dir'])!=folder:
+        raise PermissionError('training evidence escapes originating job')
+    def read(path,root,limit):
+        _safe(path,root)
+        _safe(Path(str(path)+'.gz'),root)
+        raw=read_text(path,max_bytes=limit)
+        return raw
+    bindings=[]
+    with store.connect() as con:
+        records=con.execute("SELECT payload_json FROM events WHERE run_id=? AND kind='MODEL_RETAINED' ORDER BY id DESC",(row['run_id'],)).fetchall()
+    for record in records:
+        model=json.loads(record[0]);ref=model.get('reference',{})
+        if (ref.get('run_id')==row['run_id'] and ref.get('source_sha256')==cfg.get('model_sha256') and
+            ref.get('configuration_sha256')==digest(cfg)):
+            archive=store.path.parent/'retained_models'/model['retention_id']
+            bindings.append((archive/'checkpoint_manifest.json',store.path.parent,
+                             ref.get('checkpoint_manifest_sha256'),ref.get('checkpoint_sha256')))
+    receipt_raw=read(folder/'training_receipt.json',runtime,65536)
+    if receipt_raw:
+        try:
+            receipt=json.loads(receipt_raw)
+            run_raw=read(folder/'run_manifest.json',runtime,65536)
+            run=json.loads(run_raw) if run_raw else {}
+            if (isinstance(receipt,dict) and isinstance(run,dict) and
+                receipt.get('model_module_sha256')==cfg.get('model_sha256') and
+                receipt.get('good_manifest_sha256')==row.get('manifest_sha256') and
+                all(receipt.get(k) is not None and receipt[k]==run.get(k) for k in
+                    ('checkpoint_sha256','config_sha256','model_module_sha256','good_manifest_sha256'))):
+                bindings.insert(0,(folder/'checkpoint/checkpoint_manifest.json',runtime,
+                    receipt.get('checkpoint_manifest_sha256'),receipt.get('checkpoint_sha256')))
+        except (ValueError,TypeError):pass
+    # A saved manifest without a trusted binding must not be misreported as absent.
+    unbound=folder/'checkpoint/checkpoint_manifest.json'
+    _safe(unbound,runtime);_safe(Path(str(unbound)+'.gz'),runtime)
+    recorded=unbound.is_file() or Path(str(unbound)+'.gz').is_file()
+    for path,root,expected,checkpoint in bindings:
+        _safe(path,root);_safe(Path(str(path)+'.gz'),root)
+        if not path.is_file() and not Path(str(path)+'.gz').is_file():continue
+        recorded=True
+        raw=read(path,root,4*2**20)
+        if raw is None:
+            result.update(status='RECORDED_NOT_EXPORTED',reason='Manifest exceeds bounded read size')
+            continue
+        if not sha(expected) or not sha(checkpoint) or hashlib.sha256(raw.encode()).hexdigest()!=expected:
+            result.update(status='RECORDED_NOT_EXPORTED',reason='Manifest provenance hash mismatch')
+            continue
+        try:metadata=json.loads(raw)
+        except ValueError:
+            result.update(status='RECORDED_NOT_EXPORTED',reason='Manifest is not valid JSON');continue
+        if not isinstance(metadata,dict):continue
+        if (metadata.get('code_sha256',cfg.get('model_sha256'))!=cfg.get('model_sha256') or
+            metadata.get('model_sha256',checkpoint)!=checkpoint):
+            result.update(status='RECORDED_NOT_EXPORTED',reason='Manifest source/checkpoint attribution mismatch');continue
+        audit=metadata.get('training_audit',{})
+        measured=json.loads(row['metrics_json'])
+        if not isinstance(audit,dict) or any(k in audit and 'protocol/'+k in measured and audit[k]!=measured['protocol/'+k]
+                                             for k in ('seed','optimizer_updates','source_exposures')):
+            result.update(status='RECORDED_NOT_EXPORTED',reason='Manifest training counts differ from recorded run');continue
+        provenance.update(checkpoint_manifest_sha256=expected,checkpoint_sha256=checkpoint)
+        for key in ('initial_state_sha256','entire_stream_sha256'):
+            if sha(metadata.get(key)):provenance[key]=metadata[key]
+        def number(v):return not isinstance(v,bool) and isinstance(v,(int,float)) and math.isfinite(v)
+        def label(v):return isinstance(v,str) and re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,63}',v)
+        summaries={}
+        for key,value in metadata.items():
+            if not label(key):continue
+            if key in {'training_audit','optimizer_configuration'} and isinstance(value,dict):
+                summaries[key]={k:v for k,v in list(value.items())[:32] if label(k) and number(v)}
+            elif key.endswith('_trace') and isinstance(value,dict):
+                if sum(k.endswith('_trace') for k in summaries)>=4:continue
+                names=value.get('names',[])
+                if not isinstance(names,list):continue
+                columns=[(i,n) for i,n in enumerate(names[:32]) if label(n)]
+                deciles=[]
+                records=value.get('deciles',[])
+                if not isinstance(records,list):continue
+                for record in records[:64]:
+                    if not isinstance(record,dict):continue
+                    means=record.get('means')
+                    if not isinstance(means,list):continue
+                    vals={n:means[i] for i,n in columns if i<len(means) and number(means[i])}
+                    if vals:deciles.append(dict({k:record[k] for k in ('decile','updates') if number(record.get(k))},means=vals))
+                summary={'deciles':deciles,'recorded_deciles':len(records),'truncated':len(records)>64 or len(names)>32}
+                for k in ('loop_elapsed_seconds',):
+                    if number(value.get(k)):summary[k]=value[k]
+                last=value.get('last_update')
+                if isinstance(last,list):summary['last_update']={n:last[i] for i,n in columns if i<len(last) and number(last[i])}
+                rates=value.get('applied_rates')
+                if isinstance(rates,list):
+                    summary['applied_rates']=[{k:v for k,v in list(r.items())[:16] if label(k) and number(v)} for r in rates[:64] if isinstance(r,dict)]
+                    summary['recorded_rate_samples']=len(rates)
+                    summary['truncated']=summary['truncated'] or len(rates)>64
+                if deciles:summaries[key]=summary
+            elif label(key) and any(t in key.lower() for t in ('loss','gradient','grad_norm','update_norm','learning_rate')) and isinstance(value,list):
+                if sum('samples' in v for v in summaries.values())>=8:continue
+                samples=[v for v in value[:256] if number(v)]
+                if samples:summaries[key]={'recorded_count':len(value),'samples':samples,'truncated':len(value)>256}
+        exported=any('trace' in k or 'samples' in v for k,v in summaries.items())
+        recorded=any((k.endswith('_trace') or any(t in k.lower() for t in ('loss','gradient','grad_norm','update_norm','learning_rate')))
+                     and isinstance(v,(list,dict)) and v for k,v in metadata.items())
+        result.update(status='AVAILABLE' if exported else ('RECORDED_NOT_EXPORTED' if recorded else 'NOT_RECORDED_IN_MANIFEST'),
+                      summaries=summaries,
+                      export_limits={'manifest_bytes':4*2**20,'trace_fields':4,'deciles_per_trace':64,
+                                     'components_per_trace':32,'rate_samples_per_trace':64,'numeric_curves':8,'samples_per_curve':256})
+        result.pop('reason',None)
+        if not exported:
+            result['reason']=('Recorded curves have no supported bounded numeric representation' if recorded else
+                              'No trajectory recorded in the verified manifest; other historical measurements are unknown')
+        return result
+    if result['status']=='RECORDED_NOT_EXPORTED':return result
+    if recorded:return dict(result,status='RECORDED_NOT_EXPORTED',reason='Saved manifest has no verified receipt or retained hash binding')
+    if availability(store,row['run_id'])['status']!='FULL':
+        return dict(result,status='ARCHIVED',reason='Manifest unavailable in metrics-only archive; no trajectory reconstructed')
+    return dict(result,reason='Manifest missing; whether trajectories were measured is unknown')
+
+
 def investigation_observations(store, row, feedback):
     """Safe research resources, not permissions to execute checkpoints as agents.
 
@@ -336,7 +485,7 @@ def investigation_observations(store, row, feedback):
     metrics=json.loads(row['metrics_json'])
     result={'training_and_efficiency':{k:v for k,v in metrics.items() if number(v) and
             k.startswith(('training/','train/','loss/','optimization/','protocol/','inference/','robustness/','diagnostic/'))},
-            'artifacts':{},'unavailable':[],
+            'artifacts':{},'unavailable':[], 'training_trajectory':training_trajectory_observations(store,row),
             'checkpoint_analysis':'Use pinned source/configuration/hash references. Model execution, representation probes and gradient diagnostics require a guarded declared plan on permitted normal data, never agent-side checkpoint execution.'}
     runtime=store.path.parent.parent if store.path.parent.name=='controller' else store.path.parent
     folder=Path(row['artifact_dir']) if row.get('artifact_dir') else None
@@ -408,10 +557,12 @@ def investigation_observations(store, row, feedback):
                 if scores:aggregates[category]={'count':len(scores),'score_quantiles':np.quantile(scores,[0,.25,.5,.75,1]).tolist(),
                     'above_frozen_normal_threshold':sum(x>threshold for x in scores) if number(threshold) else None}
             result['real_development_aggregate_diagnostics']=aggregates
-    if (not any(k.startswith(('loss/','optimization/')) for k in result['training_and_efficiency']) and
+    if (result['training_trajectory']['status']!='AVAILABLE' and
+        not any(k.startswith(('loss/','optimization/')) for k in result['training_and_efficiency']) and
         not any(isinstance(v,dict) and 'samples' in v for name in ('training_timing.json','training_audit.json')
                 for v in result['artifacts'].get(name,{}).values())):
-        result['unavailable'].append('No recorded loss/gradient trajectory; instrument normal-only learning in an explicit subsequent plan if scientifically useful')
+        result['unavailable'].append('Training trajectory export status: '+result['training_trajectory']['status']+
+            '; inspect its reason and surviving observations before proposing more measurement')
     return result
 
 

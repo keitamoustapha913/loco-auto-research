@@ -253,6 +253,11 @@ def prepare_plan_candidate(store,campaigns,campaign_id,runtime,plan,research):
     """Resume validated implementation; never recreate or edit pinned comparisons."""
     if not any(a['execution']=='train' for a in plan['arms']) and not plan['diagnostics']:return
     from orchestrator import controller
+    if plan.get('baselines'):
+        # Recovery can reach preparation before execute_plan re-admits an older
+        # publication. Reject immutable-loader mismatches before any repair call.
+        from orchestrator.planning_contract import admit_plan
+        admit_plan(plan,store,controller.REPO)
     from orchestrator.experiment_runner import candidate_file,sha256
     from orchestrator.codex_runner import commit_candidate_snapshot
     hid=plan['hypothesis_id']

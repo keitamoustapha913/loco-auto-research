@@ -142,3 +142,25 @@ partitions (currently 18/36 for 54 images). No real-development images or masks 
 available. Threshold fitting must never use assessment images. Frozen arms have
 empty training_overrides, exact recorded inference, and declared size matching the
 baseline; selecting a different diagnostic is not a training modification.
+
+Use the plateau findings as questions, not a prescribed solution. Explain what the
+proposed learner extracts from normal images, and whether local edit recognition
+teaches the relationships or attribution needed for logical anomalies. Consider
+compatibility/dependencies, training-seed stability, target semantics and spatial
+information loss alongside stronger alternatives. Separate detail from capacity
+and compute when testing resolution. No architecture or direction is mandatory.
+Do not rank minor changes first solely for ease or cost; identify their scientific
+difference from earlier unsuccessful mechanisms and expected information gain.
+
+Read training_trajectory summaries and provenance before proposing measurements.
+Distinguish recorded-but-unexported, archived, missing and unmeasured evidence.
+Use historical proxy-to-real transfer findings: synthetic gains are supporting
+evidence, not a real-localization advancement gate. A poorly transferring proxy
+needs new justification and a concrete decision its outcome changes. Plan fresh
+independent seeds for confirmation, not selection of the most favorable seed.
+Keep mechanism effect, logical localization effect, overall acceptance,
+research-incumbent selection and scientific confirmation as five separate claims.
+Partial scientific gains can remain useful despite failed overall acceptance.
+Historical frozen source chains inherit the original loader: candidate edits
+cannot repair unsupported options. Propose distinct-source, provenance-compatible
+wrappers separately; do not repeat immutable-loader repair attempts.

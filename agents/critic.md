@@ -78,3 +78,26 @@ all intervals favor the challenger. Equal seeds alone do not verify initializati
 or source/edit/mask streams: inspect trusted paired_control_verification, its
 declared scope and unequal update/exposure counts. Missing observations prohibit
 causal confirmation, but do not invalidate exploratory research-incumbent ranking.
+
+Assess the proposed learning mechanism against the accumulated plateau evidence:
+what does it learn from normal images, and what observation distinguishes logical
+relationships, meaningful attribution, spatial detail or training-path stability
+from local synthetic-edit cues? These are open questions, not mandated models.
+Small interventions remain valid when informative; implementation convenience
+alone does not justify repeatedly testing an unsuccessful mechanism.
+
+Inspect available training_trajectory summaries, source/checkpoint attribution
+and access status before saying curves were never measured. Hash verification
+establishes attribution, not validity of candidate-reported learning diagnostics.
+Do not equate falling synthetic loss with real localization progress. Judge proxy
+use against recorded transfer evidence and require a decision-changing rationale
+for revisiting misleading proxies. Separate initialization/sampling uncertainty,
+terminal exposure differences and image-source uncertainty when recommending
+independent confirmation; preserve exploratory screens and alternative directions.
+
+Report measured mechanism effect, logical localization effect, overall acceptance,
+research-incumbent selection and scientific confirmation separately in the existing
+report fields. Preserve useful partial findings and failed requirements together.
+Never relax historical criteria or upgrade eligibility. An unsupported immutable
+historical loader requires plan correction or a distinct validated wrapper, not
+another Implementer repair of an unrelated candidate workspace.
