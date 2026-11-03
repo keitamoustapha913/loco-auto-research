@@ -164,3 +164,42 @@ Partial scientific gains can remain useful despite failed overall acceptance.
 Historical frozen source chains inherit the original loader: candidate edits
 cannot repair unsupported options. Propose distinct-source, provenance-compatible
 wrappers separately; do not repeat immutable-loader repair attempts.
+
+## Adaptive exploration and baseline controls
+
+For a new multi-seed exploratory training comparison, predeclare
+`adaptive_continuation` in the scientific plan. Its fields are
+`initial_seed_count`, `minimum_evidence`, `negative_evidence`,
+`promising_or_informative`, `uncertainties_worth_resolving`, and `safeguards`.
+All arms execute for the initial seeds, including necessary shortcut controls.
+The original ordered seeds bound the maximum scope. After initial evidence,
+the existing critic decides whether each additional complete seed group is
+worth its total training, evaluation and research cost. A single-seed or frozen
+design may use null. Independent confirmation remains a fixed-sample design.
+
+Use experiment-specific continuation criteria, distinct from final acceptance.
+Require both real logical localization endpoints, literal normal alarm counts
+and sample size, structural AU-sPRO, CPU p95, and relevant measured training
+controls. Declare intended mechanism measurements. State which negative effects
+justify stopping, which relative gains or mechanism uncertainties justify further
+work, and how prior seed variability affects the decision. Missing controls make
+evidence inconclusive, not a valid negative causal result. A scientific negative
+control can warrant replication when its information gain is explicit.
+
+Distinguish matched intervention effect, individual checkpoint ranking,
+independent method reproducibility, and scientific information gain. Do not
+require a challenger to beat the selected incumbent before another seed.
+INCONCLUSIVE requires an explicit cost-based choice; it is not automatic
+replication. Preserve unfavorable results and ordered seeds; do not sample until
+success or revise acceptance criteria after seeing results. Report stopping and
+selection, never fixed-sample certainty from adaptively selected experiments.
+
+Set `baseline_reuse` to `fresh_required` if fresh training is scientifically
+necessary, or `verified_equivalent` to permit a retained baseline only after
+exact source, complete scientific configuration, data, duration, checkpoint,
+training and input/state receipts authenticate its equivalence. Historical
+context is not a matched control. Unknown or incompatible provenance requires
+fresh training. Trusted evaluation reuse still requires the exact cohort,
+scorer, preprocessing, threshold and inference cache identity. Every newly
+admitted model completes the full operator training loop; adaptive stopping
+occurs only between jobs.

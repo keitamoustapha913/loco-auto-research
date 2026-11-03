@@ -20,7 +20,7 @@ if not campaign:
     st.info('No research campaigns recorded.')
 else:
     records=comparison_records(campaign['id']);stats=campaign_stats(campaign,campaign_runs(campaign['id']),records)
-    st.caption(f"{stats['complete']} comparisons complete · {stats['incomplete']} incomplete · {stats['trained']} models trained · {format_duration(stats['elapsed'])}")
+    st.caption(f"{stats['complete']} comparisons complete · {stats['stopped']} stopped early · {stats['incomplete']} incomplete · {stats['trained']} models trained · {format_duration(stats['elapsed'])}")
     timeline,investigations=st.tabs(['Timeline','Investigations'])
     with timeline:
         chronology=timeline_rows(campaign)

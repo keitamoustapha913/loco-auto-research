@@ -87,6 +87,8 @@ def evidence_classification(plan, rows=None):
     from orchestrator.experiment_plan import MATCHED_TRAINING_CONTROLS,digest,learning_controls
     from orchestrator.model_registry import SPRO,AP,FPR,LATENCY,PARAMETERS,MEMORY,policy
     reasons=[]
+    if plan.get('adaptive_continuation'):
+        reasons.append('Adaptively sampled exploration requires separate independent confirmation; no fixed-sample promotion.')
     if plan['kind']!='controlled_comparison':reasons.append('Agent requested exploratory evidence; no automatic upgrade.')
     if len(plan['arms'])<2:reasons.append('At least two arms are required.')
     if len(plan['seeds'])<policy()['minimum_seeds']:reasons.append('Insufficient independent training seeds.')
@@ -119,7 +121,7 @@ def evidence_classification(plan, rows=None):
             'message':'Eligibility ceiling only; complete measured evidence, independent checkpoints, integrity and policy still required.'}
 
 
-def comparison_controls(plan, rows=()):
+def comparison_controls(plan, rows=(), *, seeds=None):
     """Report confounds separately from matrix completeness or score ranking.
 
     Matching a pair label does not change a checkpoint's authentic training seed.
@@ -144,6 +146,8 @@ def comparison_controls(plan, rows=()):
         cfg=json.loads(row['config_json'])
         if cfg.get('plan_sha256')!=digest(plan):continue
         metrics=json.loads(row['metrics_json'])
+        if cfg.get('verified_baseline_reuse'):
+            metrics=dict(metrics,**cfg['reused_training_metrics'])
         counts.append({'arm':cfg.get('plan_arm'),'seed':cfg.get('seed'),
             'optimizer_updates':metrics.get('protocol/optimizer_updates'),
             'source_exposures':metrics.get('protocol/source_exposures')})
@@ -153,7 +157,7 @@ def comparison_controls(plan, rows=()):
     verification={'status':'NOT_MEASURED','pairs':[]}
     if rows and plan.get('schema_version')=='4.0':
         from orchestrator.confirmation import verify_pairs
-        verification=verify_pairs(plan,rows)
+        verification=verify_pairs(plan,rows,seeds=seeds)
         if verification['status']!='VERIFIED':confounds.append('Actual paired training controls are not verified: '+verification['status'])
     count_differences=[]
     by_cell={(r['arm'],r['seed']):r for r in counts}
@@ -168,7 +172,7 @@ def comparison_controls(plan, rows=()):
                 count_differences.append({'arm':arm['arm_id'],'seed':seed,'challenger_minus_baseline':delta})
     return {'intended_differences':{a['arm_id']:a['difference'] for a in arms},
         'changed_training_settings':sorted(k for k in all_keys if any(c.get(k)!=settings[0].get(k) for c in settings[1:])),
-        'actual_seeds_by_arm':{a['arm_id']:[training_seed(a,s) for s in plan['seeds']] for a in arms},
+        'actual_seeds_by_arm':{a['arm_id']:[training_seed(a,s) for s in (plan['seeds'] if seeds is None else seeds)] for a in arms},
         'confounds':list(dict.fromkeys(confounds)), 'observed_training_counts':counts,
         'training_count_differences':count_differences,
         'matching_scope':(('Verified common input prefix only; ' if verification['status']=='VERIFIED' else 'Common input prefix not verified; ')+
@@ -275,7 +279,9 @@ def planning_instructions(capabilities=(), *, time_only=True):
     from orchestrator.experiment_plan import RESERVED,REQUIRED_TRAINING_POSITIVE,MATCHED_TRAINING_CONTROLS
     return json.dumps({'contract':'controller-planning-v4' if time_only else 'controller-planning-v2','controller_owned_fields':sorted(RESERVED),
         'controller_owned_prefix':'plan_',
-        'timing':('New plans use schema_version 4.0, no resource_budget or independent job/GPU/plan deadlines. Jobs are exactly arms times seeds. Only the remaining campaign research deadline and required elapsed training-loop target apply. Preserve complete comparisons; report INCOMPLETE if interrupted.' if time_only else 'Legacy schema_version 1.0 plans retain their explicitly authorized resource_budget restrictions.'),'required_positive_training_keys':['batch_size','size'] if time_only else list(REQUIRED_TRAINING_POSITIVE),
+        'timing':('New plans use schema_version 4.0, no resource_budget or independent job/GPU/plan deadlines. Arms times seeds bounds the maximum scope. Adaptive exploration executes complete seed groups before budgeted critic continuation review. Only the remaining campaign research deadline and required elapsed training-loop target apply; never shorten an admitted model.' if time_only else 'Legacy schema_version 1.0 plans retain their explicitly authorized resource_budget restrictions.'),'required_positive_training_keys':['batch_size','size'] if time_only else list(REQUIRED_TRAINING_POSITIVE),
+        'adaptive_continuation':'Preregister new multi-seed exploration; critic authorizes later seed groups from paired evidence, without an incumbent gate. See agents/researcher.md.',
+        'baseline_reuse':'fresh_required or verified_equivalent: exact authenticated training controls only; existing evaluation cache identity remains authoritative.',
         'required_nonnegative_training_key':None if time_only else 'expected_optimizer_updates',
         'required_training':('Each new model must run its genuine optimization loop for the complete elapsed operator target. Initialization and final saving are excluded; in-loop batch preparation, transfers, learning, integrity checks and bookkeeping count. Declare TRAINING_PROTOCOL=elapsed-training-loop-v1 and yield TrainingLoopStart(objective) after initialization/cache fill and before the first batch iteration. No fixed steps/epochs or expected final update/exposure counts. Declare a scientifically appropriate continuing schedule; progress-aware training_steps receives elapsed_seconds, target_seconds, target_reached, optimizer_updates and source_exposures. Finalize only on target_reached; never restart/reinitialize or pad with sleep/dummy work.' if time_only else 'Preserve the exact authorized legacy training steps, epochs, exposures and original timing restrictions.'),
         'confirmation':('Set confirmation=true only for a proposed confirmed promotion study. Preregister the exact real endpoint keys: dev_real/logical_au_spro_0_05_compatible, dev_real/logical_pixel_ap_pooled, dev_real/normal_image_fpr, dev_real/inference_e2e_ms_p95, dev_real/parameters, dev_real/peak_cpu_rss_mib, with at least three independent seeds and matched controls. Ordinary exploratory plans may set false.' if time_only else 'Legacy plans retain their original evidence and promotion classification; do not add new fields.'),
@@ -314,8 +320,12 @@ def constrain_output_schema(schema, capabilities=(), *, time_only=True, target_t
                     props['confirmation']={'type':'boolean'}
                     if 'confirmation' not in node['required']:node['required'].append('confirmation')
                     if loop_training:
+                        from orchestrator.adaptive_experiments import POLICY_SCHEMA
                         props['confirmation_requirements']=copy.deepcopy(CONFIRMATION_REQUIREMENTS)
                         if 'confirmation_requirements' not in node['required']:node['required'].append('confirmation_requirements')
+                        props['adaptive_continuation']=copy.deepcopy(POLICY_SCHEMA)
+                        props['baseline_reuse']={'enum':['fresh_required','verified_equivalent']}
+                        node['required'].extend(['adaptive_continuation','baseline_reuse'])
                 props.pop('resource_budget',None)
                 node['required'] = [key for key in node.get('required',[]) if key!='resource_budget']
             pair=props['training'].get('items',{})

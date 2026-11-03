@@ -607,6 +607,7 @@ def research_decisions(store):
               'question':proposal.get('research_question',hid),'claim':proposal.get('claim',''),
               'execution_status':result.get('status','UNFINISHED'),'hypothesis_outcome':review.get('hypothesis_outcome','NOT_REVIEWED'),
               'finding':review.get('objective_measured_results',''),'remaining_concerns':review.get('critic_concerns',[]),
+              'adaptive_continuation':result.get('adaptive_continuation'),
               'suggested_next_investigation':review.get('suggested_falsification',''),
               'frozen_only':frozen,'checkpoint_hashes':sorted(hashes),'recorded_job_seconds':wall,
               'new_training_runs':kinds.count('train'),'frozen_runs':kinds.count('frozen'),

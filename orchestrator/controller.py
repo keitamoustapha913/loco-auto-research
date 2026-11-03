@@ -135,7 +135,7 @@ def _budgeted_invoke_once(store, role, repo_root, schema, prompt, campaign=None,
                        "never pad time with idle or dummy work. Explain the continuing scientific "
                        "schedule in evaluation_plan. Loop time includes batch loading/preparation, augmentation, transfers, learning, integrity checks and bookkeeping. Initialization, preflight, checkpoint saving and evaluation are excluded. Yield TrainingLoopStart(objective) before the first batch fetch. "
                        "One-time setup, initialization, smoke and evaluation use only the remaining overall research deadline. In-loop preparation counts toward the elapsed loop target. Older frozen plans keep their original timing contracts. "
-                       "Preserve all declared arms, seeds and controls; never stretch or truncate a frozen plan.")
+                       "Preserve declared controls and the immutable plan. Adaptive exploration may cancel only unstarted optional seed groups through its predeclared continuation review; fixed-sample plans retain their full scope.")
         remaining = row['created_at'] + limits['max_wall_hours'] * 3600 - __import__('time').time()
         if time_based(config):
             if remaining <= 0:
@@ -265,6 +265,10 @@ def _validate_research_proposals(store, proposals, count, require_gpu_pilot, cam
         from orchestrator.planning_contract import admit_plan
         admit_plan(proposal['experiment_plan'],store,REPO)
         plan=proposal['experiment_plan']
+        if (plan.get('schema_version')=='4.0' and not plan.get('confirmation') and
+            len(plan['seeds'])>1 and len(plan['arms'])>1 and
+            any(a['execution']=='train' for a in plan['arms']) and not plan.get('adaptive_continuation')):
+            raise CandidateValidationError('New multi-seed exploratory training comparisons require a predeclared adaptive_continuation framework; historical plans remain immutable.')
         trains=any(a['execution']=='train' for a in plan['arms'])
         scope='implementer.training' if trains else ('implementer.frozen_diagnostics' if plan['diagnostics'] else None)
         unavailable=blocked_operation(campaign,scope) if scope else None
@@ -413,7 +417,7 @@ def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=
                      'max_wall_seconds':wall, 'max_job_seconds':limits['max_job_seconds']}
         from orchestrator.campaign_config import time_based
         if time_based(json.loads(campaigns.get(cid)['config_json'])):
-            instruction += '\nRemaining overall research seconds: '+str(wall)+'. Use schema_version 4.0 without resource_budget. Job count is the complete arms × seeds matrix.'
+            instruction += '\nRemaining overall research seconds: '+str(wall)+'. Use schema_version 4.0 without resource_budget. Arms × seeds bounds maximum scope; adaptive admission reserves the initial complete seed groups and subsequent groups require review.'
         else:
             instruction += '\nRemaining ceilings for ONE comparison (not spending targets): '+json.dumps(remaining)
     def request(feedback, attempt):
@@ -450,8 +454,9 @@ def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=
             if campaign and plan.get('schema_version') in {'3.0','4.0'}:
                 from orchestrator.campaign_config import training_execution_estimate
                 cfg=json.loads(campaigns.get(cid)['config_json'])
-                estimate=training_execution_estimate(store,cfg,jobs=len(plan['arms'])*len(plan['seeds']),
-                    newly_trained=sum(a['execution']=='train' for a in plan['arms'])*len(plan['seeds']),
+                seed_count=(plan.get('adaptive_continuation') or {}).get('initial_seed_count',len(plan['seeds']))
+                estimate=training_execution_estimate(store,cfg,jobs=len(plan['arms'])*seed_count,
+                    newly_trained=sum(a['execution']=='train' for a in plan['arms'])*seed_count,
                     real_feedback=plan['evaluation']['real_development_feedback'],critique=True,
                     source_sha256='not-implemented-yet',loop_timed=plan.get('schema_version')=='4.0')
                 if estimate['required_seconds']>remaining['max_wall_seconds']:
@@ -753,6 +758,11 @@ def queue_candidate(store, hypothesis_id, candidate_id, category, stage, device,
         record=next((json.loads(r[0]) for r in registered if json.loads(r[0])['plan_sha256']==effective_config['plan_sha256']),None)
         if record is None:raise ValueError('planned queue admission requires a registered validated protocol')
         admit_plan(record['plan'],store,REPO)
+        if record['plan'].get('adaptive_continuation'):
+            from orchestrator.adaptive_experiments import authorized_seeds
+            from orchestrator.campaign_state import CampaignState
+            if effective_config.get('plan_pair_seed',effective_config.get('seed')) not in authorized_seeds(CampaignState(store),campaign_id,record['plan']):
+                raise CandidateValidationError('optional seed lacks a durable scientific continuation decision')
         if 'experiment-plan-v'+record['plan']['schema_version'] != effective_config.get('plan_contract_version'):
             raise ValueError('effective timing contract differs from registered scientific plan')
     frozen = (effective_config or {}).get('frozen_baseline')

@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "plan_id": {"type": "string"},
+    "outcome": {"enum": ["CONTINUE", "STOP_UNPROMISING", "INCONCLUSIVE"]},
+    "schedule_next_seed": {"type": "boolean"},
+    "reason": {"type": "string", "minLength": 40},
+    "criterion_applied": {"enum": ["negative_evidence", "promising_or_informative", "uncertainties_worth_resolving"]},
+    "information_gain_and_cost": {"type": "string", "minLength": 20}
+  },
+  "required": ["plan_id", "outcome", "schedule_next_seed", "reason", "criterion_applied", "information_gain_and_cost"]
+}

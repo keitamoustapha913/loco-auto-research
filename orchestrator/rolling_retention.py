@@ -87,7 +87,7 @@ def selection(store):
     completed=set()
     for row in events:
         value=json.loads(row['payload_json']);value=value.get('result',value)
-        if row['kind']=='EXPERIMENT_PLAN_RESULT' and value.get('status','').startswith('COMPLETE'):
+        if row['kind']=='EXPERIMENT_PLAN_RESULT' and (value.get('status','').startswith('COMPLETE') or value.get('status')=='ADAPTIVELY_STOPPED'):
             completed.add((row['campaign_id'],value.get('plan_id')))
     for row in events:
         if row['campaign_id'] not in active or row['kind']!='EXPERIMENT_PLAN_REGISTERED':continue

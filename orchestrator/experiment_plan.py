@@ -25,7 +25,8 @@ RESERVED = {'device', 'seed', 'category', 'timeout_seconds', 'model_sha256', 'ca
             'cuda_smoke_required', 'inference', 'diagnostics', 'frozen_baseline', 'execution_kind', 'diagnostic_provider',
             'trusted_source_sha256','data_pin','baseline_effective_configuration','training_budget_seconds','campaign_configuration_version','research_deadline',
             'max_job_seconds','max_gpu_seconds','max_wall_seconds','max_jobs','training_completion_policy',
-            'training_target_seconds','diagnostic_preflight_required','paired_diagnostic_metrics','paired_control_requirements'}
+            'training_target_seconds','diagnostic_preflight_required','paired_diagnostic_metrics','paired_control_requirements',
+            'verified_baseline_reuse','reused_training_metrics'}
 REQUIRED_TRAINING_POSITIVE = ('steps', 'batch_size', 'size', 'expected_source_exposures')
 MATCHED_TRAINING_CONTROLS = REQUIRED_TRAINING_POSITIVE + ('expected_optimizer_updates',)
 
@@ -116,7 +117,10 @@ def plan_schema(plan):
         schema['required'].append('confirmation')
     if plan.get('schema_version')=='4.0':
         from orchestrator.planning_contract import CONFIRMATION_REQUIREMENTS
+        from orchestrator.adaptive_experiments import POLICY_SCHEMA
         schema['properties']['confirmation_requirements']=copy.deepcopy(CONFIRMATION_REQUIREMENTS)
+        schema['properties']['adaptive_continuation']=copy.deepcopy(POLICY_SCHEMA)
+        schema['properties']['baseline_reuse']={'enum':['fresh_required','verified_equivalent']}
     return schema
 
 
@@ -130,6 +134,8 @@ def contract_version(plan):
 
 def validate_plan(plan, hypothesis_id=None):
     validate(plan, plan_schema(plan))
+    from orchestrator.adaptive_experiments import validate_policy
+    validate_policy(plan)
     try:digest(plan)  # Reject NaN/infinity inside generated settings.
     except ValueError as exc:raise CandidateValidationError(str(exc)) from exc
     plan=canonicalize_diagnostic_measurements(plan)
@@ -224,6 +230,8 @@ def validate_plan(plan, hypothesis_id=None):
 
 
 def cells(plan):
+    if plan.get('adaptive_continuation'):
+        return [(arm, seed) for seed in plan['seeds'] for arm in plan['arms']]
     return [(arm, seed) for arm in plan['arms'] for seed in plan['seeds']]
 
 
@@ -660,12 +668,14 @@ def execution_source(run, store, runtime, repo_root=REPO):
     return target
 
 
-def comparison_result(plan, runs, feedback=None):
+def comparison_result(plan, runs, feedback=None, *, seeds=None):
     """Check actual cell coverage/configuration and finite measured endpoints."""
     from benchmark.train_adapter import diagnostic_measurement_catalog,canonical_diagnostic_measurement
     catalog=diagnostic_measurement_catalog(plan['diagnostics'])
     feedback = feedback or {}
-    expected = {(a['arm_id'], s) for a, s in cells(plan)}
+    selected_seeds = plan['seeds'] if seeds is None else seeds
+    selected_cells = [(a,s) for a,s in cells(plan) if s in selected_seeds]
+    expected = {(a['arm_id'], s) for a, s in selected_cells}
     found = {}
     problems = []
     for row in runs:
@@ -677,7 +687,7 @@ def comparison_result(plan, runs, feedback=None):
             problems.append(f'unexpected or repeated cell {key}')
         found[key] = row
     results = []
-    for arm, seed in cells(plan):
+    for arm, seed in selected_cells:
         row = found.get((arm['arm_id'], seed))
         missing = []
         if row is None:
@@ -685,16 +695,20 @@ def comparison_result(plan, runs, feedback=None):
             results.append({'arm': arm['arm_id'], 'seed': seed, 'status': 'MISSING'})
             continue
         cfg = json.loads(row['config_json'])
-        if cfg.get('execution_kind') != arm['execution']:
+        reused = cfg.get('verified_baseline_reuse')
+        learning_cfg = cfg.get('baseline_effective_configuration',{}) if reused else cfg
+        if cfg.get('execution_kind') != arm['execution'] and not (reused and arm['execution']=='train' and cfg.get('execution_kind')=='frozen'):
             missing.append('execution kind')
         for k, v in training_settings(plan, arm).items():
-            if arm['execution'] == 'train' and cfg.get(k) != v:
+            if arm['execution'] == 'train' and learning_cfg.get(k) != v:
                 missing.append(f'effective setting {k}')
         if cfg.get('inference') != arm['inference'] or cfg.get('diagnostics') != plan['diagnostics']:
             missing.append('inference/diagnostic configuration')
         if row['status'] not in {'COMPLETED', 'REVIEWED', 'PROMOTED', 'REJECTED'}:
             missing.append(f"job status {row['status']}: {row.get('error', '')}")
         run_metrics = json.loads(row['metrics_json'])
+        if reused:
+            run_metrics = dict(run_metrics, **cfg['reused_training_metrics'])
         real = feedback.get(row['run_id'], {}).get('metrics', {})
         measurements = {}
         for request in plan['required_measurements']:
@@ -719,10 +733,10 @@ def comparison_result(plan, runs, feedback=None):
             if (dynamic and (isinstance(actual_count,bool) or not isinstance(actual_count,(int,float)) or actual_count<1)) or (not dynamic and actual_count != expected_count):
                 missing.append('training count '+key)
         if plan.get('schema_version') in {'3.0','4.0'} and arm['execution']=='train':
-            target=cfg.get('training_budget_seconds',0)
+            target=learning_cfg.get('training_budget_seconds',0)
             if not target or run_metrics.get('training/duration_seconds',-1)<target or run_metrics.get('training/target_reached')!=1:
                 missing.append('required actual training duration not verified')
-            if plan.get('schema_version')=='4.0' and (cfg.get('training_completion_policy')!='elapsed-training-loop-v1' or
+            if plan.get('schema_version')=='4.0' and (learning_cfg.get('training_completion_policy')!='elapsed-training-loop-v1' or
                 run_metrics.get('training/loop_elapsed_seconds')!=run_metrics.get('training/duration_seconds') or
                 run_metrics.get('training/timing_verified')!=1):
                 missing.append('elapsed training-loop timing definition not verified')
@@ -737,11 +751,15 @@ def comparison_result(plan, runs, feedback=None):
                         'effective_configuration_sha256':digest(cfg), 'source_sha256':cfg.get('model_sha256'),
                         'git_commit':row.get('git_sha'), 'optimizer_updates':run_metrics.get('protocol/optimizer_updates'),
                         'source_exposures':run_metrics.get('protocol/source_exposures')})
+        if reused:
+            results[-1]['reused_baseline'] = dict(reused, new_optimizer_updates=0, new_source_exposures=0)
+        results[-1]['evaluation_reference'] = {k:v for k,v in feedback.get(row['run_id'],{}).items()
+            if k in {'evaluation_id','split_id','evaluator_version','cache_identity','reused_from_evaluation_id','checkpoint_sha256'}}
     differences = []
     reference_arm = plan['baseline_arm_id']
     by_cell = {(r['arm'], r['seed']): r for r in results}
     for arm in (a for a in plan['arms'] if a['arm_id'] != reference_arm):
-        for seed in plan['seeds']:
+        for seed in selected_seeds:
             left, right = by_cell[(arm['arm_id'], seed)], by_cell[(reference_arm, seed)]
             for key, value in left.get('measurements', {}).items():
                 if key in right.get('measurements', {}):
@@ -750,7 +768,7 @@ def comparison_result(plan, runs, feedback=None):
                                         'difference': value - right['measurements'][key]})
     intervals = []
     for comparison in plan['paired_comparisons']:
-        for seed in plan['seeds']:
+        for seed in selected_seeds:
             try:
                 from benchmark.metrics_v2 import paired_image_difference
                 measurements = []
@@ -773,7 +791,7 @@ def comparison_result(plan, runs, feedback=None):
             except (KeyError,ValueError,TypeError,OSError) as exc:
                 problems.append(f"paired comparison {comparison['comparison_id']} seed {seed}: {exc}")
     from orchestrator.planning_contract import evidence_classification, comparison_controls
-    controls=comparison_controls(plan,runs)
+    controls=comparison_controls(plan,runs,seeds=selected_seeds)
     eligibility=evidence_classification(plan, runs)
     if problems:
         eligibility.update(promotion_eligible=False,evidence_level='INCOMPLETE')
@@ -806,10 +824,14 @@ def plan_history(campaigns, campaign_id):
 def record_result(store, campaigns, campaign_id, plan, runs, runtime, error=''):
     from orchestrator.development_feedback import latest_summary
     from orchestrator.mlflow_tracker import enqueue_run_tracking
-    result = comparison_result(plan, runs, {r['run_id']: latest_summary(store, r['run_id']) or {} for r in runs})
+    from orchestrator.adaptive_experiments import decisions, finish_result
+    stopped = next((d for d in decisions(campaigns,campaign_id,plan) if not d['schedule_next_seed']),None)
+    result = comparison_result(plan, runs, {r['run_id']: latest_summary(store, r['run_id']) or {} for r in runs},
+                               seeds=stopped['evaluated_seeds'] if stopped else None)
     if error:
         result['status'] = 'INCOMPLETE'; result['problems'].append(error)
         result['scientific_eligibility'].update(promotion_eligible=False,evidence_level='INCOMPLETE')
+    result = finish_result(campaigns,campaign_id,plan,result)
     campaigns.event(campaign_id, 'EXPERIMENT_PLAN_RESULT', result=result)
     for row in runs:
         if json.loads(row['config_json']).get('plan_sha256') != digest(plan):
@@ -828,7 +850,7 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
     """Execute exact arm/seed cells through the existing guarded queue. Never replay."""
     from orchestrator import controller
     from orchestrator.autonomy import await_authorized_stage, CampaignHalted
-    from orchestrator.budgets import BudgetExceeded, enforce
+    from orchestrator.budgets import BudgetExceeded, CodexBudgetExhausted, enforce
     from orchestrator.experiment_runner import candidate_file, sha256
 
     runtime = Path(runtime)
@@ -867,7 +889,10 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
             raise PermissionError('plan requested real feedback outside campaign authorization')
         usage = campaigns.usage(campaign_id)
         existing = [r for r in campaigns.runs(campaign_id) if json.loads(r['config_json']).get('plan_sha256') == digest(plan)]
-        remaining_cells = len(cells(plan)) - len(existing)
+        from orchestrator.adaptive_experiments import authorized_seeds
+        initial_cells = [(a,s) for a,s in cells(plan) if s in authorized_seeds(campaigns,campaign_id,plan)]
+        pending_cells = [(a,s) for a,s in initial_cells if not store.get_run(cell_run_id(campaign_id,plan,a['arm_id'],s))]
+        remaining_cells = len(pending_cells)
         if budget and ((limits['max_experiments'] is not None and remaining_cells + usage['experiments'] > limits['max_experiments']) or
             budget['max_job_seconds'] > limits['max_job_seconds'] or
             budget['max_gpu_seconds'] > limits['max_gpu_hours']*3600 or
@@ -879,7 +904,7 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
         if plan.get('schema_version') in {'3.0','4.0'}:
             from orchestrator.campaign_config import training_execution_estimate,remaining_wall
             estimate=training_execution_estimate(store,cfg,jobs=remaining_cells,
-                newly_trained=sum(a['execution']=='train' and not store.get_run(cell_run_id(campaign_id,plan,a['arm_id'],seed)) for a,seed in cells(plan)),
+                newly_trained=sum(a['execution']=='train' for a,seed in pending_cells),
                 real_feedback=plan['evaluation']['real_development_feedback'],critique=True,
                 source_sha256=sha256(candidate_file(controller.REPO,plan['hypothesis_id'])) if any(a['execution']=='train' for a in plan['arms']) else None,loop_timed=plan.get('schema_version')=='4.0')
             campaigns.event(campaign_id,'TRAINING_TARGET_ADMISSION',plan_id=plan['plan_id'],estimate=estimate)
@@ -902,6 +927,7 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
                          'benchmark/feedback_artifacts.py','orchestrator/storage_cleanup.py',
                          'schemas/experiment_plan.schema.json','configs/development_feedback.json']
         trusted_files += ['orchestrator/model_registry.py','configs/champion_policy.json',
+                          'orchestrator/adaptive_experiments.py','orchestrator/baseline_reuse.py','orchestrator/confirmation.py',
                           'orchestrator/campaign_config.py','orchestrator/state_store.py','orchestrator/campaign_state.py','orchestrator/budgets.py',
                           'orchestrator/gpu_queue.py','orchestrator/codex_runner.py','orchestrator/codex_sandbox.py',
                           'benchmark/data_guard.py','benchmark/validation.py','benchmark/metrics_v2.py',
@@ -929,12 +955,54 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
                 raise PermissionError('trusted evaluation code changed during comparison')
             if module and sha256(module)!=source_hash:
                 raise PermissionError('candidate or shared diagnostic source changed during comparison')
+        def ensure_feedback(row):
+            if not plan['evaluation']['real_development_feedback']:
+                return
+            from orchestrator.development_feedback import latest_summary
+            summary=latest_summary(store,row['run_id'])
+            if summary:
+                if not any(e['kind']=='REAL_DEVELOPMENT_FEEDBACK' and json.loads(e['payload_json']).get('run_id')==row['run_id'] for e in campaigns.events(campaign_id,100000)):
+                    campaigns.event(campaign_id,'REAL_DEVELOPMENT_FEEDBACK',run_id=row['run_id'],summary=summary)
+                return
+            from orchestrator.development_feedback import evaluate_run
+            await_authorized_stage(campaigns, campaign_id, finishing=True)
+            remaining = min(limits['max_wall_hours']*3600-campaigns.usage(campaign_id)['wall_seconds'],
+                            (float('inf') if campaign_timed(plan) else budget['max_wall_seconds']-(time.time()-record['registered_at'])))
+            if remaining < 1: raise BudgetExceeded('wall budget reached before required feedback')
+            summary = evaluate_run(runtime, store, row['run_id'], timeout=(remaining if time_based(cfg) else min(900, cfg['research'].get('feedback_cpu_timeout_seconds',600), int(remaining))),
+                deadline=min(campaigns.get(campaign_id)['created_at']+limits['max_wall_hours']*3600,(float('inf') if campaign_timed(plan) else record['registered_at']+budget['max_wall_seconds'])),
+                personal_mode_authorized=True, cancel=lambda: operation_cancelled(campaigns,campaign_id))
+            campaigns.event(campaign_id,'REAL_DEVELOPMENT_FEEDBACK',run_id=row['run_id'],summary=summary)
         for arm, seed in cells(plan):
             await_authorized_stage(campaigns, campaign_id)
+            if plan.get('adaptive_continuation') and seed not in authorized_seeds(campaigns,campaign_id,plan):
+                from orchestrator.adaptive_experiments import review_continuation
+                from orchestrator.development_feedback import latest_summary
+                prefix=plan['seeds'][:plan['seeds'].index(seed)]
+                measured=comparison_result(plan,campaigns.runs(campaign_id),
+                    {r['run_id']:latest_summary(store,r['run_id']) or {} for r in campaigns.runs(campaign_id)},seeds=prefix)
+                if measured['status']=='INCOMPLETE':
+                    error='Initial/continued seed group lacks complete measured evidence; no optional work admitted'
+                    break
+                decision=review_continuation(store,campaigns,campaign_id,plan,measured,prefix)
+                if not decision['schedule_next_seed']:
+                    break
+                # Admission reserves the next scientifically justified group, never all optional seeds.
+                estimate=training_execution_estimate(store,cfg,jobs=len(plan['arms']),
+                    newly_trained=sum(a['execution']=='train' for a in plan['arms']),
+                    real_feedback=plan['evaluation']['real_development_feedback'],critique=True,
+                    source_sha256=source_hash,loop_timed=True)
+                if remaining_wall(campaigns.get(campaign_id),time.time())<estimate['required_seconds']:
+                    raise BudgetExceeded('insufficient duration for next complete seed group and review; never shorten training')
             rows = campaigns.runs(campaign_id)
             plan_runs = [r for r in rows if json.loads(r['config_json']).get('plan_sha256') == digest(plan)]
             rid = cell_run_id(campaign_id, plan, arm['arm_id'], seed)
             if store.get_run(rid):
+                # Completed learning is never replayed; a crash before feedback
+                # may finish its authorized evaluation through the existing cache.
+                if store.get_run(rid)['status'] in {'COMPLETED','REVIEWED','PROMOTED','REJECTED'}:
+                    verify_inputs()
+                    ensure_feedback(store.get_run(rid))
                 # Any recorded attempt is evidence. Interrupted/failed cells are not replayed.
                 if store.get_run(rid)['status'] not in {'COMPLETED','REVIEWED','PROMOTED','REJECTED'}:
                     if plan['failure_criteria']['on_job_failure'] == 'stop':
@@ -991,11 +1059,26 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
                 effective['paired_control_requirements']=plan['confirmation_requirements']['paired_controls']
             effective['trusted_source_sha256'] = trusted_hashes
             effective['data_pin'] = data_pin
+            if arm['arm_id']==plan['baseline_arm_id'] and arm['execution']=='train' and plan.get('baseline_reuse')=='verified_equivalent':
+                from orchestrator.baseline_reuse import find_equivalent
+                reuse=find_equivalent(store,plan,arm,effective,cfg,data_pin,controller.REPO)
+                if reuse:
+                    reference,origin,metrics=reuse
+                    effective.update(execution_kind='frozen',frozen_baseline=reference,
+                        baseline_effective_configuration=json.loads(origin['config_json']),
+                        reused_training_metrics=metrics,
+                        verified_baseline_reuse={'reference':reference,'training_run_id':origin['run_id'],
+                            'equivalence':'exact source, scientific configuration, data and authenticated training receipts'})
+                    if plan['diagnostics']:
+                        effective['diagnostic_provider']={'candidate_id':plan['hypothesis_id'],'source_sha256':source_hash}
+                    candidate_id=origin['candidate_id']
+                    campaigns.event(campaign_id,'BASELINE_REUSED',plan_sha256=digest(plan),arm=arm['arm_id'],seed=seed,
+                        run_id=origin['run_id'],reference=reference,execution_run_id=rid)
             rid = controller.queue_candidate(store, plan['hypothesis_id'], candidate_id, 'juice_bottle', 'pilot', 'cuda',
                 runtime/'good_manifest.json', seconds=job_seconds, personal_mode_authorized=True,
                 campaign_id=campaign_id, campaign_name=cfg['campaign']['name'],
                 synthetic_evaluation=plan['evaluation']['synthetic_diagnostics'],
-                cuda_smoke_required=arm['execution']=='train', effective_config=effective, run_id=rid)
+                cuda_smoke_required=effective['execution_kind']=='train', effective_config=effective, run_id=rid)
             campaigns.attach_run(campaign_id, rid)
             campaigns.event(campaign_id, 'EXPERIMENT_QUEUED', run_id=rid, plan_id=plan['plan_id'], arm=arm['arm_id'], seed=seed)
             outcome = controller.run_worker_once(store, runtime/'good_manifest.json', runtime,
@@ -1006,21 +1089,15 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
             campaigns.update(campaign_id, active_run_id='')
             campaigns.event(campaign_id, 'EXPERIMENT_FINISHED', run_id=rid, status=row['status'])
             if row['status'] == 'COMPLETED':
-                if plan['evaluation']['real_development_feedback']:
-                    from orchestrator.development_feedback import evaluate_run
-                    await_authorized_stage(campaigns, campaign_id, finishing=True)
-                    remaining = min(limits['max_wall_hours']*3600-campaigns.usage(campaign_id)['wall_seconds'],
-                                    (float('inf') if campaign_timed(plan) else budget['max_wall_seconds']-(time.time()-record['registered_at'])))
-                    if remaining < 1: raise BudgetExceeded('wall budget reached before required feedback')
-                    summary = evaluate_run(runtime, store, rid, timeout=(remaining if time_based(cfg) else min(900, cfg['research'].get('feedback_cpu_timeout_seconds',600), int(remaining))),
-                        deadline=min(campaigns.get(campaign_id)['created_at']+limits['max_wall_hours']*3600,(float('inf') if campaign_timed(plan) else record['registered_at']+budget['max_wall_seconds'])),
-                        personal_mode_authorized=True, cancel=lambda: operation_cancelled(campaigns,campaign_id))
-                    campaigns.event(campaign_id,'REAL_DEVELOPMENT_FEEDBACK',run_id=rid,summary=summary)
+                ensure_feedback(row)
             elif plan['failure_criteria']['on_job_failure'] == 'stop':
                 break
             verify_inputs()
             from orchestrator.storage_cleanup import maybe_cleanup
             maybe_cleanup(runtime,store,force=True,reason='experiment finalized')
+    except CodexBudgetExhausted as exc:
+        record_result(store,campaigns,campaign_id,plan,campaigns.runs(campaign_id),runtime,str(exc))
+        raise
     except (CampaignHalted, BudgetExceeded) as exc:
         error = str(exc)
         from orchestrator.campaign_config import time_based, remaining_wall
@@ -1070,7 +1147,7 @@ def pending_reviews(store, dataset=None):
         elif value.get('plan_id'):reviewed.add((value.get('evidence_campaign_id',cid),value['plan_id']))
     return [{'evidence_campaign_id':key[0],'plan':plans[key],'result':result}
             for key,result in results.items() if key in plans and key not in reviewed
-            and result['status'] in {'COMPLETE_CONTROLLED','COMPLETE_EXPLORATORY'}]
+            and result['status'] in {'COMPLETE_CONTROLLED','COMPLETE_EXPLORATORY','ADAPTIVELY_STOPPED'}]
 
 
 def reconstruct_review(store, campaigns, evidence_campaign_id, plan, result):
@@ -1081,6 +1158,7 @@ def reconstruct_review(store, campaigns, evidence_campaign_id, plan, result):
     by_id={r['run_id']:r for r in rows};availability=[]
     from benchmark.data_guard import sha256_file
     for cell in result['cells']:
+        if cell['status']=='CANCELLED_UNSTARTED':continue
         row=by_id.get(cell.get('run_id'))
         if row is None or row['status'] not in {'COMPLETED','REVIEWED','PROMOTED','REJECTED'}:
             raise PermissionError('pending review lacks completed originating run')
@@ -1110,7 +1188,7 @@ def reconstruct_review(store, campaigns, evidence_campaign_id, plan, result):
                 raise PermissionError('pending review source hash mismatch')
         availability.append({'run_id':row['run_id'],'checkpoint_available':checkpoint.is_file(),
                              'checkpoint_sha256':expected})
-    if len(rows)!=len(plan['arms'])*len(plan['seeds']):raise PermissionError('pending review run coverage mismatch')
+    if len(rows)!=sum(cell['status']!='CANCELLED_UNSTARTED' for cell in result['cells']):raise PermissionError('pending review run coverage mismatch')
     return rows,availability
 
 
@@ -1130,7 +1208,8 @@ def review_plan(store, campaigns, campaign_id, plan, result, *, evidence_campaig
               'Do not claim to inspect raw real-development heatmaps or missing learning/gradient trajectories. '
               'Choose a useful next investigation: existing-model analysis, training improvement, replication, a new method or external research. '
               'Literature searches are optional, not the default next step. Maintain 80% localization priority and distinguish research ranking from confirmation. '
-              'not hypothesis support. If INCOMPLETE, do not assert a causal result, supported hypothesis, or promotion. '
+              'not hypothesis support. If INCOMPLETE or ADAPTIVELY_STOPPED, do not assert a causal result, supported hypothesis, or promotion. '
+              'ADAPTIVELY_STOPPED preserves canceled optional seeds and the predeclared selection process; it is not full multi-seed confirmation. '
               'Exploratory screening does not establish causality. Include exact comparison_status and plan_id. '
               'Separate single-seed results, paired differences and uncertainty; never invent missing diagnostics. '
               + json.dumps({'plan':plan,'completion':result,'runs':rows,'checkpoint_availability':availability}))
@@ -1147,8 +1226,9 @@ def review_plan(store, campaigns, campaign_id, plan, result, *, evidence_campaig
         review = response['response']
         if review['plan_id'] != plan['plan_id'] or review['comparison_status'] != result['status']:
             raise controller.CandidateValidationError('critic comparison identity/status contradicts measured completion')
-        if ((result['status']=='INCOMPLETE' and (review['hypothesis_outcome']=='supported' or review['recommended_next_action']=='promote_for_review')) or
+        if ((result['status'] in {'INCOMPLETE','ADAPTIVELY_STOPPED'} and (review['hypothesis_outcome']=='supported' or review['recommended_next_action']=='promote_for_review')) or
             (review['causal_claim'] and (result['status']!='COMPLETE_CONTROLLED' or not plan['paired_comparisons'] or
+                plan.get('adaptive_continuation') or
                 any(a.get('fixed_checkpoint_seed') is not None for a in plan['arms']) or
                 (plan.get('schema_version')=='4.0' and not result.get('comparison_controls',{}).get('causal_claim_eligible',False))))):
             raise controller.CandidateValidationError('critic attempted a scientific claim unsupported by completed controlled work')

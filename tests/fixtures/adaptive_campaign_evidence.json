@@ -1,0 +1,3048 @@
+{
+  "campaigns": [
+    {
+      "campaign_id": "bc20aa92-089f-447a-a35f-285bef653f10",
+      "complete_multiseed_training_plans": 17,
+      "completed_training_loops": 73,
+      "exact_prior_training_configuration_duplicates": 0,
+      "frozen_runs": 2,
+      "optional_training_loops_upper_bound": 36,
+      "plans": [
+        {
+          "baseline_arm_id": "relu",
+          "cells": [
+            {
+              "arm": "relu",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.39605063199997,
+                "dev_real/logical_au_spro_0_05_compatible": 0.786596998622628,
+                "dev_real/logical_pixel_ap_pooled": 0.6629023993273462,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6956871087129926
+              },
+              "run_id": "addfa5fe-6504-5e4e-98e9-2e4f00817d27",
+              "seed": 6101,
+              "training_seconds": 900.0003271652386
+            },
+            {
+              "arm": "relu",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 54.751124419271946,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7736295521303961,
+                "dev_real/logical_pixel_ap_pooled": 0.620294406383574,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6725483282017576
+              },
+              "run_id": "6d3a31c8-56fb-548d-808c-3c34cd71100e",
+              "seed": 6113,
+              "training_seconds": 900.0085044428706
+            },
+            {
+              "arm": "fixed_leaky",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 55.93784833326936,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7333044097858252,
+                "dev_real/logical_pixel_ap_pooled": 0.6314564581203239,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6719391383194038
+              },
+              "run_id": "74e735d2-ddc5-581d-8602-095b263cc706",
+              "seed": 6101,
+              "training_seconds": 900.0059861862101
+            },
+            {
+              "arm": "fixed_leaky",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 55.77687164768576,
+                "dev_real/logical_au_spro_0_05_compatible": 0.75893695652483,
+                "dev_real/logical_pixel_ap_pooled": 0.6454803422011336,
+                "dev_real/normal_false_positives": 5,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6129551180263859
+              },
+              "run_id": "eab53eb1-8b44-511e-9339-4f17a2510f8b",
+              "seed": 6113,
+              "training_seconds": 900.003073415719
+            },
+            {
+              "arm": "adaptive",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 54.43590311333537,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7438261499130785,
+                "dev_real/logical_pixel_ap_pooled": 0.6184328309986074,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6536376528227229
+              },
+              "run_id": "c24cf20e-8510-55ff-8cee-2a62086f9d0c",
+              "seed": 6101,
+              "training_seconds": 900.0079002059065
+            },
+            {
+              "arm": "adaptive",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 54.08836202695966,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7361003104905914,
+                "dev_real/logical_pixel_ap_pooled": 0.6194293131186508,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6720227201207644
+              },
+              "run_id": "17ddae82-33c1-57a8-9f8a-4d5b8d1b7be1",
+              "seed": 6113,
+              "training_seconds": 900.000833529979
+            }
+          ],
+          "completion_criteria": [
+            "All three arms at both seeds complete the controller-required elapsed CUDA loop, diagnostics and trusted real feedback; missing cells or authentic requested artifacts mean INCOMPLETE.",
+            "Report every paired real endpoint difference, training-seed mean/SD/sign, training count difference and verified control scope; completeness alone is not support.",
+            "Support requires the adaptive arm's declared joint margins against both controls at both seeds; retain negative and mixed results."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_adaptive_negative_channel_slopes_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the declared adaptive-slope localization hypothesis; retain the active research incumbent. COMPLETE_CONTROLLED records all six cells, both diagnostics and real feedback, with no failed jobs or missing scalar measurements. LOCO custom-split development feedback \u2014 not official full-test results: in seed order 6101/6113, ReLU logical AU-sPRO was 0.786597/0.773630, fixed-leaky 0.733304/0.758937 and adaptive 0.743826/0.736100. Pixel AP was respectively 0.662902/0.620294, 0.631456/0.645480 and 0.618433/0.619429. Adaptive-minus-ReLU AU-sPRO differences were -0.042771/-0.037529 (mean -0.040150, descriptive sample SD 0.003706); AP differences were -0.044470/-0.000865 (mean -0.022667, SD 0.030833). Both localization endpoints declined at both seeds. Against fixed-leaky, adaptive AU-sPRO changed +0.010522/-0.022837 and AP -0.013024/-0.026051, also failing the declared joint +0.01 margins. Normal alarms improved from ReLU's 2/47 at each seed to adaptive's 0/47 and 1/47; fixed-leaky produced 1/47 and 5/47. This is a false-alarm/localization trade-off, not a localization improvement under the 60/20/10/10 policy. The active incumbent, run 228f30e1-7544-51cc-a124-6ecb08a17cb1, remains the research reference at AU-sPRO 0.812396, AP 0.661122 and 1/47 alarms; it is a historical, differently configured checkpoint, not this study's matched baseline."
+          },
+          "seeds": [
+            6101,
+            6113
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.29004656523465,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7739785503939753,
+                "dev_real/logical_pixel_ap_pooled": 0.6486744364150149,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6927425859847915
+              },
+              "run_id": "b483c4e1-b79d-5c4f-b795-556004439ae4",
+              "seed": 6203,
+              "training_seconds": 900.0011960892007
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.427116595208645,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7087161653353126,
+                "dev_real/logical_pixel_ap_pooled": 0.582313430182529,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6455272769875643
+              },
+              "run_id": "917f8197-7618-5fcc-82b4-3fb7bc54d78b",
+              "seed": 6211,
+              "training_seconds": 900.0054754647426
+            },
+            {
+              "arm": "spatial_penalty",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.02414849773049,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7665808777782291,
+                "dev_real/logical_pixel_ap_pooled": 0.6510006661851807,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6867115727153911
+              },
+              "run_id": "fda0cf4e-c533-5704-8c0c-aa3e2ea94572",
+              "seed": 6203,
+              "training_seconds": 900.0045617497526
+            },
+            {
+              "arm": "spatial_penalty",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.5147714652121,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7304673331069945,
+                "dev_real/logical_pixel_ap_pooled": 0.6082414590463663,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5960943146397858
+              },
+              "run_id": "2717e0e6-2368-52d7-9d94-629cd1c23c3a",
+              "seed": 6211,
+              "training_seconds": 900.005034187343
+            }
+          ],
+          "completion_criteria": [
+            "All four arm/seed cells reach the complete trusted900-second elapsed training-loop target and finish declared diagnostics and real feedback.",
+            "Every required scalar, authentic trace artifact and declared paired-control receipt is available; missing work remains INCOMPLETE.",
+            "Report both seed differences, mean, sample SD, signs, training_count_differences and actual verification scope; completion alone does not support the hypothesis."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_kernel_spatial_difference_learning_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the predeclared joint improvement hypothesis; retain the active research incumbent. COMPLETE_CONTROLLED establishes execution coverage, with all four ordinary/spatial_penalty \u00d7 6203/6211 cells completed, no failed jobs, no missing required scalars, verified timing and approximately 900.001\u2013900.005 elapsed-loop seconds each. LOCO custom-split development feedback \u2014 not official full-test results: ordinary\u2192spatial_penalty logical AU-sPRO was 0.773979\u21920.766581 at seed 6203 and 0.708716\u21920.730467 at seed 6211. Paired differences were -0.007398/+0.021751; mean +0.007177, descriptive sample SD 0.020611, one positive and one negative seed. Pixel AP was 0.648674\u21920.651001 and 0.582313\u21920.608241; differences +0.002326/+0.025928, mean +0.014127, SD 0.016689. Thus seed 6203 fails both required +0.01 localization margins. Normal alarms changed 0\u21921 and 0\u21920 among 47, violating the zero-additional-alarm criterion at seed 6203. Structural AU-sPRO differences were -0.006031/-0.049433, violating the maximum 0.01 loss at seed 6211. These are measured failures of the declared acceptance hypothesis, not execution failures or proof that every possible spatial regularizer is ineffective."
+          },
+          "seeds": [
+            6203,
+            6211
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.41087291017175,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7879378408119427,
+                "dev_real/logical_pixel_ap_pooled": 0.6514718586778631,
+                "dev_real/normal_false_positives": 5,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6219843719861803
+              },
+              "run_id": "9d61db6b-9ad7-5c14-9ed6-0ba4ee864c10",
+              "seed": 6301,
+              "training_seconds": 900.0066592618823
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 54.00707246735692,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7432182330845982,
+                "dev_real/logical_pixel_ap_pooled": 0.6414816661111292,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6806755602922696
+              },
+              "run_id": "f3eec1f8-1339-5e79-aeb2-8d1338aebc6f",
+              "seed": 6311,
+              "training_seconds": 900.0069068698213
+            },
+            {
+              "arm": "chroma_removal",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.34413992241025,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7311583663199929,
+                "dev_real/logical_pixel_ap_pooled": 0.6306042647659443,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6810741762702566
+              },
+              "run_id": "5b546043-b5f9-5693-b8b5-fc2885ab5c95",
+              "seed": 6301,
+              "training_seconds": 900.0074867052026
+            },
+            {
+              "arm": "chroma_removal",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.69058805331588,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7625020999744342,
+                "dev_real/logical_pixel_ap_pooled": 0.6209224677318104,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5468174600673739
+              },
+              "run_id": "b961a96c-0c97-5cf0-9ed4-f85c469c09b6",
+              "seed": 6311,
+              "training_seconds": 900.0059599420056
+            }
+          ],
+          "completion_criteria": [
+            "All two arms by two seeds complete the full trusted elapsed-loop target, both diagnostics and every required measurement; otherwise INCOMPLETE.",
+            "Verify initial-state, optimizer and all four prepared-argument common prefixes; report terminal update/exposure differences explicitly.",
+            "Support requires both logical endpoints improve at least0.01 at every seed, zero additional alarms among47, structural loss<=0.01 and CPU p95 increase<=10%; completeness alone is not support.",
+            "Summarize mean, sample SD and sign of every paired real difference; preserve all negative and mixed outcomes."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_local_chroma_removal_positive_learning_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the predeclared joint improvement hypothesis. All four ordinary/chroma_removal \u00d7 6301/6311 jobs completed both diagnostics, all required measurements and verified 900-second training loops. There were no job failures or missing required scalars. COMPLETE_CONTROLLED describes execution coverage only. LOCO custom-split development feedback \u2014 not official full-test results: at seed 6301, ordinary\u2192chroma logical AU-sPRO was 0.787938\u21920.731158 and pooled pixel AP 0.651472\u21920.630604; at seed 6311, AU-sPRO was 0.743218\u21920.762502 and AP 0.641482\u21920.620922. Challenger-minus-baseline AU-sPRO differences were -0.056779/+0.019284, mean -0.018748, sample SD 0.053785, with opposite signs. AP differences were -0.020868/-0.020559, mean -0.020713, SD 0.000218, both negative. Normal alarms changed 5\u21922 and 1\u21922 among 47: differences -3/+1, mean -1, SD 2.828. Structural AU-sPRO differences were +0.059090/-0.133858, mean -0.037384, SD 0.136435. Thus neither seed passes the joint localization criteria, and seed 6311 also violates the zero-additional-alarm and structural-loss limits. CPU p95 differences were -0.066733/-2.316484 ms, mean -1.191609, SD 1.590814; parameters remained 16,929 and RSS differences were -0.613281/+1.375 MiB. Small efficiency gains do not offset failed localization under the 80% localization priority. Trusted scientific eligibility is EXPLORATORY and promotion_eligible=false."
+          },
+          "seeds": [
+            6301,
+            6311
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.55976694077253,
+                "dev_real/logical_au_spro_0_05_compatible": 0.758195212860037,
+                "dev_real/logical_pixel_ap_pooled": 0.6375900197354084,
+                "dev_real/normal_false_positives": 4,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5679182133251204
+              },
+              "run_id": "30f75d31-3bab-50de-be33-da24e2ebc223",
+              "seed": 6401,
+              "training_seconds": 900.0010022777133
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.19417065382004,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7859105658191132,
+                "dev_real/logical_pixel_ap_pooled": 0.6327982461577127,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6912013814600002
+              },
+              "run_id": "bf188357-1164-593e-aa94-bc72b6bd55f3",
+              "seed": 6413,
+              "training_seconds": 900.0025628772564
+            },
+            {
+              "arm": "margin",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.68607225641608,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7516185019172829,
+                "dev_real/logical_pixel_ap_pooled": 0.6047576384041146,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6254011397614131
+              },
+              "run_id": "9634f446-a80c-50f8-82dd-62469528c7cd",
+              "seed": 6401,
+              "training_seconds": 900.002005066257
+            },
+            {
+              "arm": "margin",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.429527904838324,
+                "dev_real/logical_au_spro_0_05_compatible": 0.719073622378347,
+                "dev_real/logical_pixel_ap_pooled": 0.588509428353987,
+                "dev_real/normal_false_positives": 5,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7069421128041139
+              },
+              "run_id": "f004fa94-d478-5ce4-8110-2833d2af6719",
+              "seed": 6413,
+              "training_seconds": 900.0007324041799
+            }
+          ],
+          "completion_criteria": [
+            "All two arms by two seeds complete trusted elapsed training loops, audit and separate real-development evaluation; missing cells or measurements mean INCOMPLETE.",
+            "Verify initial-state, optimizer and both prepared-input common prefixes; report exact verification scope and terminal exposure differences.",
+            "Report both paired real endpoint differences, mean, sample SD and signs; execution completeness alone does not support the claim.",
+            "Support requires both real logical endpoints improving by at least0.01 at each seed, zero additional normal alarms among47, structural loss at most0.01 and CPU p95 growth at most10%."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_fixed_signed_logit_margin_learning_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the predeclared joint improvement hypothesis. COMPLETE_CONTROLLED records execution coverage: all ordinary/margin \u00d7 seeds 6401/6413 cells completed, with required audits, measurements and verified 900-second loops; no current job failed. LOCO custom-split development feedback \u2014 not official full-test results. At seed 6401, ordinary\u2192margin logical AU-sPRO was 0.758195\u21920.751619, pooled pixel AP 0.637590\u21920.604758, and normal alarms 4\u21921/47. At seed 6413, AU-sPRO was 0.785911\u21920.719074, AP 0.632798\u21920.588509, and alarms 2\u21925/47. Paired AU-sPRO differences were \u22120.006577/\u22120.066837 (mean \u22120.036707, sample SD 0.042610); AP differences were \u22120.032832/\u22120.044289 (mean \u22120.038561, SD 0.008101). Both localization endpoints declined at both seeds, failing the required +0.01 gains. Structural AU-sPRO improved +0.057483/+0.015741, but this trade-off does not outweigh logical localization under the 80% priority. Seed 6413 also violates zero additional normal alarms. CPU p95 changed +0.126305/\u22120.764643 ms, within the 10% limit; parameters remained 16,929. This is a measured negative result, not an execution failure or merely missing evidence. Scientific eligibility remains EXPLORATORY, promotion_eligible=false."
+          },
+          "seeds": [
+            6401,
+            6413
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.03593997284769,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7148145266089717,
+                "dev_real/logical_pixel_ap_pooled": 0.5623537991768077,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6580470478182816
+              },
+              "run_id": "01ff6a6d-c192-56a8-911b-6adb226b28a5",
+              "seed": 6503,
+              "training_seconds": 900.0003978009336
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.36637778580189,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7591029231642397,
+                "dev_real/logical_pixel_ap_pooled": 0.6287220727764924,
+                "dev_real/normal_false_positives": 4,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.672532125773116
+              },
+              "run_id": "b6eced19-b91a-5bc2-b467-d0e12f332db5",
+              "seed": 6511,
+              "training_seconds": 900.0039148349315
+            },
+            {
+              "arm": "median",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.83078432455658,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6907780517680929,
+                "dev_real/logical_pixel_ap_pooled": 0.5669493957418885,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.45793137762761316
+              },
+              "run_id": "41409ba6-f205-5a51-a35e-0ec9480557dd",
+              "seed": 6503,
+              "training_seconds": 900.0076195416041
+            },
+            {
+              "arm": "median",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.78014473244548,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7619298823744127,
+                "dev_real/logical_pixel_ap_pooled": 0.6057174574757838,
+                "dev_real/normal_false_positives": 8,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.4096192312238326
+              },
+              "run_id": "9ea9eb9a-699b-5382-a4d9-2f7902702504",
+              "seed": 6511,
+              "training_seconds": 900.0076949037611
+            }
+          ],
+          "completion_criteria": [
+            "All ordinary/median by6503/6511 cells complete the controller-required elapsed training loop with valid checkpoints, diagnostics and trusted real feedback.",
+            "Report paired training-seed summaries, actual training-count differences and verified scope of initialization, optimizer and all four prepared-input common prefixes.",
+            "Missing cells, measurements, requested control verification or diagnostic records leave the comparison INCOMPLETE; execution completeness is not hypothesis support.",
+            "Support requires both real logical endpoints improving >=0.01 at each seed, zero additional alarms among47, structural loss <=0.01 and CPU p95 growth <=10%; retain all negative outcomes."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_local_median_positive_learning_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the implemented challenger's joint improvement claim. LOCO custom-split development feedback \u2014 not official full-test results. At seed 6503, ordinary\u2192challenger logical AU-sPRO was 0.714815\u21920.690778, pixel AP 0.562354\u21920.566949, normal alarms 2\u21920/47 and structural AU-sPRO 0.658047\u21920.457931. At seed 6511, corresponding values were 0.759103\u21920.761930, 0.628722\u21920.605717, 4\u21928/47 and 0.672532\u21920.409619. Neither seed improves both logical endpoints by 0.01; both violate the structural-loss limit, and seed 6511 violates zero additional alarms. Paired logical AU-sPRO differences average \u22120.010605 (sample SD 0.018995); AP differences average \u22120.009205 (SD 0.019516), each with opposing signs across seeds. CPU p95 changes \u22120.205156/+1.413767 ms satisfy the 10% limit; parameters remain 16,929 and RSS increases 2.546875/0.238281 MiB. All four requested cells, checkpoints, required scalar diagnostics and verified 900-second loops completed without a current job failure. COMPLETE_CONTROLLED describes that execution coverage only."
+          },
+          "seeds": [
+            6503,
+            6511
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 57.10658663883805,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7186531698279933,
+                "dev_real/logical_pixel_ap_pooled": 0.6270743590505824,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6581227649788265
+              },
+              "run_id": "cf266c99-9160-5b9d-b380-752f9d29b6dc",
+              "seed": 6701,
+              "training_seconds": 900.0008561136201
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 58.43864008784294,
+                "dev_real/logical_au_spro_0_05_compatible": 0.730465694214722,
+                "dev_real/logical_pixel_ap_pooled": 0.605837244236319,
+                "dev_real/normal_false_positives": 6,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.658475674009974
+              },
+              "run_id": "bf8b95b9-dcf6-565c-8dbb-f0756b08e9ba",
+              "seed": 6719,
+              "training_seconds": 900.0056475861929
+            },
+            {
+              "arm": "detached",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 59.16089108213782,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6571808183442093,
+                "dev_real/logical_pixel_ap_pooled": 0.554100024907777,
+                "dev_real/normal_false_positives": 10,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.47132083554635995
+              },
+              "run_id": "7d9df96f-7918-5814-b2e7-9216e7436d9d",
+              "seed": 6701,
+              "training_seconds": 900.0040382300504
+            },
+            {
+              "arm": "detached",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 58.072992134839296,
+                "dev_real/logical_au_spro_0_05_compatible": 0.4945490439691054,
+                "dev_real/logical_pixel_ap_pooled": 0.48621330456095657,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.3232506458563339
+              },
+              "run_id": "b33d5c25-5d29-5f91-ace4-44465bf434c6",
+              "seed": 6719,
+              "training_seconds": 900.0058575393632
+            }
+          ],
+          "completion_criteria": [
+            "All four arm/seed cells complete the controller-required elapsed optimization loop, checkpoint saving, diagnostic catalog and trusted real evaluation.",
+            "Numerical fidelity checks pass without relaxed tolerances, setup optimizer updates or mutation during saving.",
+            "Export paired control receipts and report both seeds, paired mean/sample SD/signs, common-prefix coverage and terminal update/exposure differences.",
+            "Missing cells, required measurements or authentic fidelity records mean INCOMPLETE; complete execution alone does not support the hypothesis."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_native_groupnorm_backward_resolution_v3_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject detached normalization backward as a localization improvement in this experiment. LOCO custom-split development feedback \u2014 not official full-test results. All four ordinary/detached \u00d7 6701/6719 cells completed verified 900-second loops, checkpoint saving, required measurements and fidelity audits; no current job failed. Seed 6701 ordinary\u2192detached: logical AU-sPRO 0.718653\u21920.657181, pooled logical pixel AP 0.627074\u21920.554100, structural AU-sPRO 0.658123\u21920.471321, normal alarms 3\u219210/47. Seed 6719: corresponding values 0.730466\u21920.494549, 0.605837\u21920.486213, 0.658476\u21920.323251, and 6\u21921/47. Paired detached-minus-ordinary logical AU-sPRO differences average \u22120.148695 (sample SD 0.123351; both negative); AP differences average \u22120.096299 (SD 0.032986; both negative); structural differences average \u22120.261013 (SD 0.104951). The seed-6719 alarm reduction accompanies substantially worse localization. With 80% localization priority, this is a failed challenger, not a localization gain. Retain active research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1, whose exploratory AU-sPRO/AP are 0.812396/0.661122 with 1/47 alarms."
+          },
+          "seeds": [
+            6701,
+            6719
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.37193116918206,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7494984040279992,
+                "dev_real/logical_pixel_ap_pooled": 0.6582500239323535,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6165492561065502
+              },
+              "run_id": "086878b1-cdd2-5764-b755-5a6315cbed5d",
+              "seed": 6803,
+              "training_seconds": 900.0028981049545
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.96357890963554,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7500618195871872,
+                "dev_real/logical_pixel_ap_pooled": 0.6160250848712501,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7463089700174209
+              },
+              "run_id": "c2568de5-19c9-506e-9a8e-fe2bdebd9d58",
+              "seed": 6823,
+              "training_seconds": 900.005790032912
+            },
+            {
+              "arm": "warmup",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.794529613107436,
+                "dev_real/logical_au_spro_0_05_compatible": 0.741005435737103,
+                "dev_real/logical_pixel_ap_pooled": 0.5913004977677352,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6953516653534266
+              },
+              "run_id": "55e7c1ce-bc7e-5b34-99cd-82c1b0b96e8a",
+              "seed": 6803,
+              "training_seconds": 900.0028027486987
+            },
+            {
+              "arm": "warmup",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.966716140508645,
+                "dev_real/logical_au_spro_0_05_compatible": 0.8011934844170749,
+                "dev_real/logical_pixel_ap_pooled": 0.6570551964042898,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.709967942223408
+              },
+              "run_id": "aac40b15-aaa2-5e12-84e8-ee7358ada7b9",
+              "seed": 6823,
+              "training_seconds": 900.0056087039411
+            }
+          ],
+          "completion_criteria": [
+            "Both arms at both seeds complete the full trusted elapsed-loop target, checkpoint saving, every required diagnostic and real measurement.",
+            "Verify initial-state and common prepared-input prefixes; report actual terminal update/exposure differences and all paired-seed endpoint differences.",
+            "Require finite aligned immutable inference, zero retained references, schedule fidelity and authentic decile coverage; any missing cell or artifact leaves INCOMPLETE.",
+            "Execution completeness does not establish hypothesis support; assess the preregistered joint improvement criterion separately and retain negative results."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_elapsed_initial_rate_warmup_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject warmup as the proposed joint improvement. These are LOCO custom-split development feedback \u2014 not official full-test results. All four ordinary/warmup \u00d7 seeds 6803/6823 cells completed approximately 900-second loops, checkpoint saving and every required measurement/audit; no current job failed. At seed 6803, ordinary\u2192warmup logical AU-sPRO is 0.749498\u21920.741005, pooled logical pixel AP 0.658250\u21920.591300, normal alarms 0\u21922/47 and structural AU-sPRO 0.616549\u21920.695352. At seed 6823, corresponding values are 0.750062\u21920.801193, 0.616025\u21920.657055, 1\u21922/47 and 0.746309\u21920.709968. Paired warmup-minus-ordinary AU-sPRO differences average +0.021319 with sample SD 0.042161; AP differences average \u22120.012960 with SD 0.076353. Both localization endpoints have one positive and one negative seed. Normal alarms increase at both seeds, violating zero additional alarms; seed 6823 also violates the maximum 0.01 structural loss. This is a measured negative joint-hypothesis result, with mixed localization trade-offs, rather than failed execution. Retain active research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1: its exploratory AU-sPRO/AP are 0.812396/0.661122 with 1/47 alarms. Every current checkpoint trails that reference on both logical endpoints."
+          },
+          "seeds": [
+            6803,
+            6823
+          ]
+        },
+        {
+          "baseline_arm_id": "incumbent",
+          "cells": [
+            {
+              "arm": "incumbent",
+              "execution": "frozen",
+              "real_metrics": {},
+              "run_id": "dc846d8b-3763-50c5-8ef4-a59f4947cfbd",
+              "seed": 4211,
+              "training_seconds": 0.0
+            }
+          ],
+          "completion_criteria": [
+            "The sole frozen cell loads the exact source/checkpoint/configuration reference at actual seed4211 without training or reinitialization.",
+            "All declared scalars and 36 correctly identified independent source records are present; paired variants are averaged within source.",
+            "Checkpoint immutability and finite aligned maps pass; references remain zero. Missing execution or diagnostics means INCOMPLETE.",
+            "Completion is distinct from support; retain negative and inconclusive outcomes."
+          ],
+          "paired_controls": "NOT_APPLICABLE",
+          "plan_id": "dense_fragmentation_missing_execution_completion_v2_plan",
+          "review": {
+            "hypothesis_outcome": "supported",
+            "objective_measured_results": "COMPLETE_EXPLORATORY: the sole frozen incumbent cell at actual training seed 4211 completed, with every required scalar and 36 source-level records reported present, no missing cells and no job failure. Synthetic compact AP was 0.853378 versus fragmented AP 0.764752; paired fragmented-minus-compact difference was -0.088626, meeting the declared deficit of at least 0.05. The recorded 95% source-bootstrap interval was [-0.103621, -0.072964]. All 36 exported source differences were negative; their descriptive SD was 0.047539. This supports the narrow synthetic sensitivity hypothesis for this checkpoint and recipe, not a localization improvement or causal architecture claim. Visible fractions were 0.999980/1.000000, making invisible nominal targets an implausible explanation for most of this gap. Intact synthetic-assessment alarms were 0/36. Finite aligned maps and tensor identity passed; retained image/feature references were zero. This execution performed zero optimizer updates and zero training-source exposures. It reused the exact retained checkpoint; only the separate diagnostic changed. No new real-development evaluation occurred."
+          },
+          "seeds": [
+            4211
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.51401998102664,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7995604210557478,
+                "dev_real/logical_pixel_ap_pooled": 0.6605540871077265,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6379565878349069
+              },
+              "run_id": "02323780-f805-593c-a1c6-3b4f5456525e",
+              "seed": 7103,
+              "training_seconds": 900.0015861829743
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.70239382609725,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7366735391521243,
+                "dev_real/logical_pixel_ap_pooled": 0.5975491729114479,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6809209772921296
+              },
+              "run_id": "cbd04308-f66c-5ac3-8614-f5456174018e",
+              "seed": 7121,
+              "training_seconds": 900.0044308220968
+            },
+            {
+              "arm": "disconnected",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.86529446020722,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7245283630573377,
+                "dev_real/logical_pixel_ap_pooled": 0.5887246983436017,
+                "dev_real/normal_false_positives": 5,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6727088280277255
+              },
+              "run_id": "e2b39e1a-bf40-52ef-a88e-912fcc9a1fc2",
+              "seed": 7103,
+              "training_seconds": 900.0002030320466
+            },
+            {
+              "arm": "disconnected",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.16956224665046,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6345084496874915,
+                "dev_real/logical_pixel_ap_pooled": 0.5685630832207661,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5758018131866419
+              },
+              "run_id": "74844a54-4425-5133-aec6-dd06d7ff4631",
+              "seed": 7121,
+              "training_seconds": 900.0040148398839
+            }
+          ],
+          "completion_criteria": [
+            "All four arm-seed cells complete the supplied900-second genuine elapsed loops and every required measurement.",
+            "Both-route input controls and initialization/optimizer receipts are verified within their actual scope; report terminal update/exposure differences.",
+            "Export36 independent source records per diagnostic cell; report all paired real differences, their mean, sample SD and sign.",
+            "Missing cells, receipts or required diagnostics mean INCOMPLETE; completeness alone does not support the hypothesis."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_disconnected_mask_coverage_learning_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject this challenger for research advancement. LOCO custom-split development feedback \u2014 not official full-test results: at seeds 7103/7121, ordinary\u2192disconnected logical AU-sPRO was 0.799560\u21920.724528 and 0.736674\u21920.634508; pooled logical pixel AP was 0.660554\u21920.588725 and 0.597549\u21920.568563. Paired AU-sPRO differences average \u22120.088599 (sample SD 0.019186; both negative); AP differences average \u22120.050408 (SD 0.030295; both negative). Normal alarms changed 2\u21925 and 0\u21920 among 47. Synthetic fragmented AP also declined in both pairs, averaging \u22120.057134 (SD 0.055789). This is a completed measured negative finding, not a job failure. The active research incumbent remains run 228f30e1-7544-51cc-a124-6ecb08a17cb1, with AU-sPRO 0.812396, AP 0.661122 and 1/47 alarms; neither challenger surpasses its localization."
+          },
+          "seeds": [
+            7103,
+            7121
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.24350152909755,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6876918950265177,
+                "dev_real/logical_pixel_ap_pooled": 0.6010222419850871,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6259648990566181
+              },
+              "run_id": "6141e912-ae8d-5787-b798-7499c8cbaebb",
+              "seed": 7307,
+              "training_seconds": 900.0036796070635
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.018381398171186,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7379103886416978,
+                "dev_real/logical_pixel_ap_pooled": 0.6048180909042817,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5809224528992921
+              },
+              "run_id": "7258c372-5e4d-56bf-a379-8021a15a80d7",
+              "seed": 7321,
+              "training_seconds": 900.0009813951328
+            },
+            {
+              "arm": "mean4",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.17494769021868,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7746902868303148,
+                "dev_real/logical_pixel_ap_pooled": 0.6393266733449554,
+                "dev_real/normal_false_positives": 11,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6700387005997294
+              },
+              "run_id": "839dac26-6e51-5dbb-ade9-0dc64e5c5abb",
+              "seed": 7307,
+              "training_seconds": 900.0161227597855
+            },
+            {
+              "arm": "mean4",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.39827614277601,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7743079444526901,
+                "dev_real/logical_pixel_ap_pooled": 0.6416382788975867,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6798839998351389
+              },
+              "run_id": "8dd8fe47-7b86-5025-a8f0-f4dcd2d527b3",
+              "seed": 7321,
+              "training_seconds": 900.0025862511247
+            }
+          ],
+          "completion_criteria": [
+            "Complete all four cells, full trusted elapsed-loop targets, declared diagnostics and real feedback.",
+            "Verify initial-state, optimizer and complete packed-input common-prefix observations; disclose terminal update, fetched-exposure and gradient-bearing-exposure differences.",
+            "Report every paired-seed real endpoint difference, mean, sample SD and sign; missing work is INCOMPLETE and execution completeness is not hypothesis support.",
+            "Label real scores LOCO custom-split development feedback \u2014 not official full-test results."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_gradient_accumulation_packed_comparison_v2_plan",
+          "review": {
+            "hypothesis_outcome": "inconclusive",
+            "objective_measured_results": "LOCO custom-split development feedback \u2014 not official full-test results. All four ordinary/mean4 cells at training seeds 7307 and 7321 completed verified 900-second loops, required diagnostics and real feedback; no jobs failed or measurements were missing. Mean4 improves localization against its contemporary ordinary controls in both pairs: logical compatible AU-sPRO 0.687692\u21920.774690 and 0.737910\u21920.774308; pooled logical pixel AP 0.601022\u21920.639327 and 0.604818\u21920.641638. Paired AU-sPRO differences are +0.086998/+0.036398, mean +0.061698, sample SD 0.035780; AP differences are +0.038304/+0.036820, mean +0.037562, SD 0.001050. Both signs are positive for both localization endpoints. Structural AU-sPRO differences are +0.044074/+0.098962, mean +0.071518, SD 0.038811. Normal alarms change 2\u219211 and 1\u21920 among 47: differences +9/\u22121, mean +4, SD 7.071. Thus there is an exploratory localization gain with unstable normal performance, rather than a jointly acceptable improvement. Both mean4 checkpoints remain below the active research incumbent, run 228f30e1-7544-51cc-a124-6ecb08a17cb1, at AU-sPRO 0.812396 and AP 0.661122. Retain that incumbent; scientific_eligibility explicitly prohibits confirmed promotion."
+          },
+          "seeds": [
+            7307,
+            7321
+          ]
+        },
+        {
+          "baseline_arm_id": "headroom",
+          "cells": [
+            {
+              "arm": "headroom",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.57423697039485,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6708886930632421,
+                "dev_real/logical_pixel_ap_pooled": 0.5653022175043734,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5852081914227362
+              },
+              "run_id": "3be57b66-a226-5a5f-93cf-bc76b0d81f70",
+              "seed": 7403,
+              "training_seconds": 900.0083217998035
+            },
+            {
+              "arm": "headroom",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.49064899981022,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7017761954282251,
+                "dev_real/logical_pixel_ap_pooled": 0.5629882623446824,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7023727428623407
+              },
+              "run_id": "37b3a873-a1e3-59bd-8940-9b77c5c69804",
+              "seed": 7411,
+              "training_seconds": 900.0069751581177
+            },
+            {
+              "arm": "sensor_noise",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.53386972472072,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6689690371955351,
+                "dev_real/logical_pixel_ap_pooled": 0.5666406822107869,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5995953950183763
+              },
+              "run_id": "a9ea2a45-f012-5688-be2f-2cd508895e0a",
+              "seed": 7403,
+              "training_seconds": 900.0088986130431
+            },
+            {
+              "arm": "sensor_noise",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.15510765463114,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6988620131175334,
+                "dev_real/logical_pixel_ap_pooled": 0.5743961231127991,
+                "dev_real/normal_false_positives": 8,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6999545740932047
+              },
+              "run_id": "372da39c-eb08-5c28-a1da-83af457e278d",
+              "seed": 7411,
+              "training_seconds": 900.0058941459283
+            }
+          ],
+          "completion_criteria": [
+            "All two-arm by two-seed cells complete verified controller-supplied 900-second elapsed loops, diagnostics and trusted real feedback.",
+            "Every requested scalar and 36 independent source-level assessment records are present; missing cells or required records mean INCOMPLETE.",
+            "Inspect initial-state, optimizer and prepared-input verification, all paired seed differences and terminal update/exposure differences before interpretation.",
+            "Record negative and mixed outcomes; execution completeness does not establish support or promotion eligibility."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_bounded_sensor_noise_training_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject bounded sensor-noise training as the proposed improvement. All four requested arm\u00d7seed cells completed verified 900-second loops, required diagnostics and trusted feedback without job failures. COMPLETE_CONTROLLED denotes execution coverage; scientific eligibility remains EXPLORATORY, promotion_eligible=false. LOCO custom-split development feedback \u2014 not official full-test results: for seeds 7403/7411, headroom\u2192noise logical AU-sPRO was 0.670889\u21920.668969 / 0.701776\u21920.698862; pooled logical pixel AP was 0.565302\u21920.566641 / 0.562988\u21920.574396; normal alarms increased 1\u21923 / 1\u21928 among 47. Paired AU-sPRO difference mean \u22120.002417, sample SD 0.000703; AP difference mean +0.006373, SD 0.007120. Neither seed meets the declared +0.01 gain on both localization endpoints or zero-additional-alarm requirement. This is a measured negative hypothesis result with a small AP trade-off, not a job failure. Retain active research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1: AU-sPRO 0.812396, AP 0.661122, 1/47 alarms. Its historical checkpoint is a ranking reference, not this experiment's matched baseline."
+          },
+          "seeds": [
+            7403,
+            7411
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.01816486567259,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7735428940165403,
+                "dev_real/logical_pixel_ap_pooled": 0.6621154679165644,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6602662905666074
+              },
+              "run_id": "28b6b152-dadc-55ca-99ff-95c88bfeaf5b",
+              "seed": 7603,
+              "training_seconds": 900.0018915971741
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.38023325800895,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6821946140806698,
+                "dev_real/logical_pixel_ap_pooled": 0.5848272251818463,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5522325677081767
+              },
+              "run_id": "7d50f299-a35a-5649-93b5-56cb251675ed",
+              "seed": 7621,
+              "training_seconds": 900.0110648763366
+            },
+            {
+              "arm": "small_support",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.478336077183485,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7191854447367568,
+                "dev_real/logical_pixel_ap_pooled": 0.5763755198996349,
+                "dev_real/normal_false_positives": 6,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7091284364742663
+              },
+              "run_id": "67f18acd-f7b2-502e-b2fd-0fbc7e77b45c",
+              "seed": 7603,
+              "training_seconds": 900.01090518618
+            },
+            {
+              "arm": "small_support",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.52210108935833,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7801548724700993,
+                "dev_real/logical_pixel_ap_pooled": 0.6265951071685466,
+                "dev_real/normal_false_positives": 4,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6512688938933503
+              },
+              "run_id": "f9a55201-310c-545e-b0e6-8177ff788d07",
+              "seed": 7621,
+              "training_seconds": 900.0107490769587
+            }
+          ],
+          "completion_criteria": [
+            "All two-arm by two-seed cells complete the full trusted elapsed-loop target, declared diagnostics and trusted real feedback.",
+            "Require declared common-prefix receipts and all required measured keys; otherwise mark INCOMPLETE.",
+            "Summarize every paired seed, mean, sample SD, signs and terminal update/exposure differences; preserve negative results.",
+            "Execution completeness is separate from support for the claim."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_small_support_elapsed_matrix_resolution_v7_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the declared joint improvement hypothesis. COMPLETE_CONTROLLED covers all four ordinary/small_support \u00d7 7603/7621 cells, required diagnostics, trusted feedback and verified 900-second loops; no jobs failed. LOCO custom-split development feedback \u2014 not official full-test results: at seed 7603, ordinary\u2192small_support logical AU-sPRO was 0.773543\u21920.719185, pixel AP 0.662115\u21920.576376 and normal alarms 3\u21926/47. At seed 7621, values were 0.682195\u21920.780155, 0.584827\u21920.626595 and 0\u21924/47. Paired differences have mean/sample SD +0.021801/0.107705 for AU-sPRO and \u22120.021986/0.090162 for AP, each with one positive and one negative seed. Both pairs violate zero additional alarms. Structural AU-sPRO improves +0.048862/+0.099036, a secondary benefit rather than demonstrated logical-localization superiority. Retain research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1: AU-sPRO 0.812396, AP 0.661122, 1/47 alarms. Both challengers lose both localization endpoints against that ranking reference. Scientific eligibility remains EXPLORATORY and promotion_eligible=false."
+          },
+          "seeds": [
+            7603,
+            7621
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.56471110135317,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7765221613973531,
+                "dev_real/logical_pixel_ap_pooled": 0.6724634528961977,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6691015529351066
+              },
+              "run_id": "3b004c9f-9e08-5ea6-8064-45003bfe5708",
+              "seed": 7801,
+              "training_seconds": 900.0076466533355
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.014683187007904,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7076852472932984,
+                "dev_real/logical_pixel_ap_pooled": 0.5925063271995553,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7381589198629301
+              },
+              "run_id": "68eb9557-78b5-5406-8f55-523d28555dc1",
+              "seed": 7817,
+              "training_seconds": 900.0023038629442
+            },
+            {
+              "arm": "dilation",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.55962079390883,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7228997919777022,
+                "dev_real/logical_pixel_ap_pooled": 0.5568641720541393,
+                "dev_real/normal_false_positives": 5,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6277767987983548
+              },
+              "run_id": "63385568-9148-5f6f-9fdd-48e9ba38ff6f",
+              "seed": 7801,
+              "training_seconds": 900.0046109021641
+            },
+            {
+              "arm": "dilation",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.65067080035806,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6708187473743318,
+                "dev_real/logical_pixel_ap_pooled": 0.5541778171102042,
+                "dev_real/normal_false_positives": 7,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5919492602256763
+              },
+              "run_id": "5901c744-891b-5d74-896d-1ea4426ef97c",
+              "seed": 7817,
+              "training_seconds": 900.0081032700837
+            }
+          ],
+          "completion_criteria": [
+            "All four arm/seed cells complete the genuine controller-supplied900-second elapsed loop, diagnostics and trusted real feedback.",
+            "Required scalar catalogs and matching36-source per_image records are complete; prepared common-prefix controls are verified.",
+            "Report every paired endpoint difference, mean, sample SD, sign and terminal update/exposure difference; completeness alone is not support.",
+            "Any interrupted or missing cell/diagnostic leaves the matrix INCOMPLETE."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_local_morphological_dilation_positive_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the declared joint improvement hypothesis: this is a measured negative challenger, not a job failure. All four ordinary/dilation \u00d7 7801/7817 cells completed verified 900-second loops, required diagnostics and trusted feedback with no missing measurements. LOCO custom-split development feedback \u2014 not official full-test results: ordinary\u2192dilation logical AU-sPRO was 0.776522\u21920.722900 and 0.707685\u21920.670819; pooled logical pixel AP was 0.672463\u21920.556864 and 0.592506\u21920.554178; normal alarms increased 3\u21925 and 1\u21927 among 47. Challenger-minus-baseline mean/sample SD: AU-sPRO \u22120.045244/0.011848, AP \u22120.076964/0.054639, alarms +4/2.828. Both localization differences were negative in both seeds. Structural AU-sPRO also declined \u22120.041325/\u22120.146210, mean \u22120.093767, sample SD 0.074165. Synthetic transfer AP declined \u22120.013133/\u22120.016684, mean \u22120.014908, sample SD 0.002511. Retain active research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1: AU-sPRO 0.812396, AP 0.661122, 1/47 alarms. Neither dilation checkpoint advances its localization ranking. COMPLETE_CONTROLLED describes execution coverage; trusted scientific eligibility remains EXPLORATORY, promotion_eligible=false."
+          },
+          "seeds": [
+            7801,
+            7817
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.82219669222832,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6995854544361313,
+                "dev_real/logical_pixel_ap_pooled": 0.5602461656526708,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6432351459792048
+              },
+              "run_id": "217cc161-a634-5101-8464-309c92cac03e",
+              "seed": 7901,
+              "training_seconds": 900.0011450140737
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.32322511821984,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7856845369903668,
+                "dev_real/logical_pixel_ap_pooled": 0.6188748863776782,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6501737048404161
+              },
+              "run_id": "b85ab560-7d31-5146-9f66-b8e3b4df07c4",
+              "seed": 7919,
+              "training_seconds": 900.0034499447793
+            },
+            {
+              "arm": "conjunction",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.443017788231366,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7838024622424664,
+                "dev_real/logical_pixel_ap_pooled": 0.6256580400967883,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6988676749426587
+              },
+              "run_id": "0b6ca740-05e1-5db0-90da-240d9296fd76",
+              "seed": 7901,
+              "training_seconds": 900.0048962570727
+            },
+            {
+              "arm": "conjunction",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.45458518713713,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7439201140954562,
+                "dev_real/logical_pixel_ap_pooled": 0.6194801679924808,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7333488099613551
+              },
+              "run_id": "6e47be45-3e27-57da-ab8f-bb48e43a986e",
+              "seed": 7919,
+              "training_seconds": 900.0006014597602
+            }
+          ],
+          "completion_criteria": [
+            "All four arm-seed cells complete the controller-required elapsed loop, diagnostics and trusted real feedback; otherwise preserve INCOMPLETE.",
+            "Verify declared training controls and prepared common prefixes; report actual terminal update/exposure differences without claiming full-run equality.",
+            "Report every paired endpoint difference, mean, sample dispersion and sign; completion alone does not support the hypothesis.",
+            "Joint support requires both seeds to satisfy the preregistered localization, normal-count, structural and latency conditions."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_bounded_hidden_channel_conjunction_readout_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the preregistered joint improvement hypothesis; this is a measured negative comparison, not a job failure. All four ordinary/conjunction \u00d7 7901/7919 cells completed verified 900-second loops, audit and transfer diagnostics, and trusted feedback without missing required scalars. LOCO custom-split development feedback \u2014 not official full-test results: ordinary\u2192conjunction logical AU-sPRO was 0.699585\u21920.783802 and 0.785685\u21920.743920; logical pixel AP was 0.560246\u21920.625658 and 0.618875\u21920.619480. Paired differences were +0.084217/\u22120.041764 for AU-sPRO (mean +0.021226, sample SD 0.089082) and +0.065412/+0.000605 for AP (mean +0.033009, SD 0.045825). Seed 7919 fails both required +0.01 localization gains. Both seeds add one normal alarm, 1\u21922/47, failing zero additional alarms. Structural AU-sPRO improves +0.055633/+0.083175; CPU p95 increases +1.620821/+0.131360 ms, within the declared 10% limit. These structural gains do not establish repeatable logical localization improvement. Retain active research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1: AU-sPRO 0.812396, AP 0.661122, 1/47 alarms. Both conjunction checkpoints have lower logical localization scores and more alarms than that incumbent. Scientific eligibility remains EXPLORATORY, promotion_eligible=false."
+          },
+          "seeds": [
+            7901,
+            7919
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.882832009345286,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6853668369400187,
+                "dev_real/logical_pixel_ap_pooled": 0.5796766189667141,
+                "dev_real/normal_false_positives": 7,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7133991495700761
+              },
+              "run_id": "e2cc842a-ca90-5b40-9a66-f4ed0db55c05",
+              "seed": 8101,
+              "training_seconds": 900.0033888039179
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.216711547225714,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7328201738761042,
+                "dev_real/logical_pixel_ap_pooled": 0.6333189907759054,
+                "dev_real/normal_false_positives": 4,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6528132812029565
+              },
+              "run_id": "a42eb662-17bb-5a49-8c68-55449eb20a23",
+              "seed": 8111,
+              "training_seconds": 900.0051469150931
+            },
+            {
+              "arm": "equalized",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.22121376916766,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7486049281727022,
+                "dev_real/logical_pixel_ap_pooled": 0.6203579958674607,
+                "dev_real/normal_false_positives": 7,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7098641397484163
+              },
+              "run_id": "473b6114-06d6-5370-a106-6c7faf3e788a",
+              "seed": 8101,
+              "training_seconds": 900.0051402752288
+            },
+            {
+              "arm": "equalized",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.523626107722514,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7599471712478342,
+                "dev_real/logical_pixel_ap_pooled": 0.6473013568669322,
+                "dev_real/normal_false_positives": 5,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.709195969227186
+              },
+              "run_id": "531b122c-4ee0-5667-9419-067e46f86ebd",
+              "seed": 8111,
+              "training_seconds": 900.0030423728749
+            }
+          ],
+          "completion_criteria": [
+            "All four arm-seed cells complete the genuine required elapsed loop, checkpoint saving, diagnostics and trusted feedback; otherwise INCOMPLETE.",
+            "Required scalars and36 unique numeric transfer source records exist for every cell; integrity fixtures pass and retained references equal zero.",
+            "Report both seed differences, mean, sample SD, signs, paired_training_seed_summary, training_count_differences and actual common-prefix verification scope.",
+            "Support is separate from completeness: each seed must meet the preregistered real-localization, alarm, structural and latency criteria."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_image_logit_gradient_equalization_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "COMPLETE_CONTROLLED execution; the joint improvement hypothesis is rejected by the additional-alarm criterion. This is a measured trade-off, not a job failure. All four ordinary/equalized \u00d7 8101/8111 cells completed verified 900-second loops, checkpointing, required audit/transfer measurements and trusted feedback, with no reported missing work. LOCO custom-split development feedback \u2014 not official full-test results: seed 8101 logical AU-sPRO improves 0.685367\u21920.748605 and pixel AP 0.579677\u21920.620358; seed 8111 improves 0.732820\u21920.759947 and 0.633319\u21920.647301. Challenger-minus-baseline differences are +0.063238/+0.027127 for AU-sPRO (mean +0.045183, sample SD 0.025534) and +0.040681/+0.013982 for AP (mean +0.027332, SD 0.018879). Both localization signs are positive. Normal alarms change 7\u21927 and 4\u21925 among 47 normals, so seed 8111 fails zero additional alarms. Structural differences are \u22120.003535/+0.056383. CPU p95 latency differences are \u22121.661618/+0.306915 ms; parameters remain 16,929 and RSS approximately 381 MiB. Both equalized checkpoints remain below active incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1 on logical AU-sPRO (0.812396), AP (0.661122), and normal alarms (1/47). Retain that exploratory research incumbent. Scientific eligibility explicitly prohibits promotion."
+          },
+          "seeds": [
+            8101,
+            8111
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.293266076594584,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7953009901631598,
+                "dev_real/logical_pixel_ap_pooled": 0.6626332039109214,
+                "dev_real/normal_false_positives": 4,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6726518610193473
+              },
+              "run_id": "7f828fb5-18e8-5c9f-9a12-00c2786966ce",
+              "seed": 8209,
+              "training_seconds": 900.0062918378972
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.37903727591038,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7388677113873693,
+                "dev_real/logical_pixel_ap_pooled": 0.5990205870721622,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6911883602114874
+              },
+              "run_id": "5630695b-ce60-5f95-b907-7f9f3012d9ee",
+              "seed": 8221,
+              "training_seconds": 900.0045099831186
+            },
+            {
+              "arm": "global",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 50.853272061794996,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7265350323447303,
+                "dev_real/logical_pixel_ap_pooled": 0.6330874851122803,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6206866325623459
+              },
+              "run_id": "36be6962-f731-537e-a9bc-2fec74b58e08",
+              "seed": 8209,
+              "training_seconds": 900.0056187887676
+            },
+            {
+              "arm": "global",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.88494946435094,
+                "dev_real/logical_au_spro_0_05_compatible": 0.668536108007115,
+                "dev_real/logical_pixel_ap_pooled": 0.5697588384113002,
+                "dev_real/normal_false_positives": 7,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6127293791005588
+              },
+              "run_id": "78dc2f44-dfb8-521b-a424-c68daa29393a",
+              "seed": 8221,
+              "training_seconds": 900.0065036858432
+            },
+            {
+              "arm": "role_preserving",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.59222446382046,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7701055391689484,
+                "dev_real/logical_pixel_ap_pooled": 0.6093982004992852,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.711099307609864
+              },
+              "run_id": "04a365ce-628c-53b0-855f-c365c233a2f7",
+              "seed": 8209,
+              "training_seconds": 900.002578179352
+            },
+            {
+              "arm": "role_preserving",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.38420581445098,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7304416454216465,
+                "dev_real/logical_pixel_ap_pooled": 0.611970514254078,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6819625274235643
+              },
+              "run_id": "6592457c-c2bd-5927-a796-6a4e5b26902d",
+              "seed": 8221,
+              "training_seconds": 900.0061263982207
+            }
+          ],
+          "completion_criteria": [
+            "All six arm/seed cells complete the genuine controller-supplied elapsed loop and all required measurements.",
+            "Trusted initial-state, optimizer and prepared-input prefix comparisons are available; record terminal update/exposure differences.",
+            "Export authentic training traces and complete source_id diagnostic records; missing artifacts or cells mean INCOMPLETE.",
+            "Report all seed differences, including negative results; completion alone is not hypothesis support."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_role_preserving_residual_weighting_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the proposed joint improvement; retain research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1. This is a measured negative result, not a job failure. All six ordinary/global/role_preserving \u00d7 8209/8221 cells completed approximately 900-second loops, required scalar measurements and diagnostics; completion reports no missing cells or problems. Results are LOCO custom-split development feedback \u2014 not official full-test results. In seed order 8209/8221, ordinary logical AU-sPRO/AP are 0.795301/0.662633 and 0.738868/0.599021; global: 0.726535/0.633087 and 0.668536/0.569759; role_preserving: 0.770106/0.609398 and 0.730442/0.611971. Role-minus-ordinary AU-sPRO differences are \u22120.025195/\u22120.008426, mean \u22120.016811, sample SD 0.011858. AP differences are \u22120.053235/+0.012950, mean \u22120.020143, SD 0.046800. Thus the predeclared \u22650.01 improvement in both endpoints at both seeds fails. Role normal alarms improve 4\u21923 and remain 1\u21921 among 47 normals; structural differences are +0.038447/\u22120.009226. These are selectivity/structural trade-offs, not improved logical localization under the 80% localization priority. Role outperforms global on both real localization endpoints, but global itself regresses against ordinary at both seeds: mean AU-sPRO \u22120.069549 and AP \u22120.029404. Role-versus-global alarms are 3 versus 2 and 1 versus 7, failing the never-increase condition at seed 8209. All models have 16,929 parameters, CPU p95 approximately 50.85\u201352.88 ms and RSS approximately 380\u2013381 MiB; no consistent efficiency improvement appears. Neither role checkpoint approaches the retained incumbent's AU-sPRO 0.812396, AP 0.661122 and 1/47 alarms."
+          },
+          "seeds": [
+            8209,
+            8221
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.117965299636126,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7872064595640611,
+                "dev_real/logical_pixel_ap_pooled": 0.6499273583179032,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7324123456807075
+              },
+              "run_id": "54a9b9a6-13b8-5dff-aae8-5a0332c5bd1b",
+              "seed": 8303,
+              "training_seconds": 900.0002611279488
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.95272395014763,
+                "dev_real/logical_au_spro_0_05_compatible": 0.733829587764761,
+                "dev_real/logical_pixel_ap_pooled": 0.6184911001120954,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6925683011476076
+              },
+              "run_id": "5f0cb1b0-b0a2-5335-91e4-90851260aed9",
+              "seed": 8311,
+              "training_seconds": 900.0034372331575
+            },
+            {
+              "arm": "exterior_consistency",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.088943030685186,
+                "dev_real/logical_au_spro_0_05_compatible": 0.25612820361775784,
+                "dev_real/logical_pixel_ap_pooled": 0.20968235780858133,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.1386999777522364
+              },
+              "run_id": "38051d1d-0a37-5b29-8abd-416a1f74fbf0",
+              "seed": 8303,
+              "training_seconds": 900.0019067050889
+            },
+            {
+              "arm": "exterior_consistency",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.69845335185527,
+                "dev_real/logical_au_spro_0_05_compatible": 0.4769830669227749,
+                "dev_real/logical_pixel_ap_pooled": 0.4195241807374392,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.3500851278270187
+              },
+              "run_id": "937c7808-4653-50ed-91cf-a01497b278f1",
+              "seed": 8311,
+              "training_seconds": 900.0036058337428
+            }
+          ],
+          "completion_criteria": [
+            "All four arm/seed cells complete the genuine controller-required elapsed loop and every declared diagnostic and measurement.",
+            "Export authentic control receipts and traces; inspect paired_training_seed_summary and training_count_differences. Missing requested evidence leaves the comparison INCOMPLETE.",
+            "Report joint claim outcome separately from execution completeness, including all negative results and both training-seed signs."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_unchanged_exterior_counterfactual_consistency_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the declared joint improvement hypothesis for coefficient 0.1. This is a measured negative result, not a job failure. All four ordinary/exterior_consistency \u00d7 8303/8311 cells completed verified approximately 900-second loops, both declared diagnostics and every required scalar measurement; completion lists no missing work. Results are LOCO custom-split development feedback \u2014 not official full-test results. In seed order 8303/8311, ordinary logical AU-sPRO/AP were 0.787206/0.649927 and 0.733830/0.618491; consistency produced 0.256128/0.209682 and 0.476983/0.419524. Paired AU-sPRO differences were \u22120.531078/\u22120.256847, mean \u22120.393962, sample SD 0.193911. AP differences were \u22120.440245/\u22120.198967, mean \u22120.319606, SD 0.170609. Both seeds fail the predeclared +0.01 gains. Structural AU-sPRO also fell by 0.593712/0.342483. Normal alarms improved only from 3 to 2 and remained 1 to 1 among 47 normals. Synthetic transfer full-AP fell by 0.321931/0.216391 while exterior score-mass fraction increased by 0.410892/0.405055. These are substantial localization regressions accompanied by modest alarm reductions, not a localization improvement. Retain research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1, whose exploratory AU-sPRO/AP are 0.812396/0.661122 with 1/47 alarms. Neither challenger approaches it under the 80% localization priority."
+          },
+          "seeds": [
+            8303,
+            8311
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.380533795803785,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7870284343826873,
+                "dev_real/logical_pixel_ap_pooled": 0.6417086681379183,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6388397305320812
+              },
+              "run_id": "516f6064-7d23-53ae-8cab-97a12415e913",
+              "seed": 8363,
+              "training_seconds": 900.0023843459785
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.606433629989624,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7745370155564949,
+                "dev_real/logical_pixel_ap_pooled": 0.6264963137589663,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6431501732459806
+              },
+              "run_id": "b09e145a-5811-5cd9-b9e8-b682707152ed",
+              "seed": 8369,
+              "training_seconds": 900.0010435297154
+            },
+            {
+              "arm": "antithetic",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.498186845332384,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6980068236368044,
+                "dev_real/logical_pixel_ap_pooled": 0.5858431799412648,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6294084814561688
+              },
+              "run_id": "3410a368-a562-5ec6-a66c-13d9515af905",
+              "seed": 8363,
+              "training_seconds": 900.005936763715
+            },
+            {
+              "arm": "antithetic",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.8424110263586,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7452850942789192,
+                "dev_real/logical_pixel_ap_pooled": 0.6204784728337907,
+                "dev_real/normal_false_positives": 4,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7009348891300293
+              },
+              "run_id": "3afe1f0c-0e34-5c61-a68e-ad7e03ed705b",
+              "seed": 8369,
+              "training_seconds": 900.0056314649992
+            }
+          ],
+          "completion_criteria": [
+            "Both arms at both seeds complete the controller's full elapsed training-loop target and every required measurement and diagnostic.",
+            "Export actual training traces and trusted paired-control receipts; analyze every seed and terminal update/exposure difference.",
+            "Missing cells or required outputs mean INCOMPLETE. Execution completeness does not establish hypothesis support."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_antithetic_color_sampling_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the declared antithetic-sampling improvement hypothesis: this is a measured negative result, not job failure. All four ordinary/antithetic \u00d7 8363/8369 cells completed verified approximately 900-second loops, both diagnostics and every required scalar; the deterministic record reports COMPLETE_CONTROLLED with no missing cells. Results are LOCO custom-split development feedback \u2014 not official full-test results. At seeds 8363/8369, ordinary logical AU-sPRO/AP were 0.787028/0.641709 and 0.774537/0.626496; antithetic achieved 0.698007/0.585843 and 0.745285/0.620478. Paired logical AU-sPRO changes were \u22120.089022/\u22120.029252, mean \u22120.059137, sample SD 0.042264; AP changes were \u22120.055865/\u22120.006018, mean \u22120.030942, SD 0.035248. Both seeds fail the declared +0.01 localization gains. Normal alarms changed 0\u21920 and 3\u21924 among 47, failing zero additional alarms at seed 8369. Structural changes were \u22120.009431/+0.057785: a mixed structural trade-off cannot compensate for logical localization losses under the 80% localization priority. Retain active research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1, with exploratory logical AU-sPRO/AP 0.812396/0.661122 and 1/47 alarms. Neither antithetic checkpoint improves its localization ranking. Scientific eligibility remains EXPLORATORY and promotion_eligible=false."
+          },
+          "seeds": [
+            8363,
+            8369
+          ]
+        },
+        {
+          "baseline_arm_id": "incumbent",
+          "cells": [
+            {
+              "arm": "incumbent",
+              "execution": "frozen",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.74153205007314,
+                "dev_real/logical_au_spro_0_05_compatible": 0.8123964239167387,
+                "dev_real/logical_pixel_ap_pooled": 0.6611220203423716,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6918940127784214
+              },
+              "run_id": "7c7ef1a5-5d8d-539d-8412-d682d0352ea5",
+              "seed": 4211,
+              "training_seconds": 0.0
+            },
+            {
+              "arm": "chromaticity",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.375328097492456,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6928777539450104,
+                "dev_real/logical_pixel_ap_pooled": 0.5890075029397681,
+                "dev_real/normal_false_positives": 7,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6979605459613336
+              },
+              "run_id": "9f35c7b8-970f-5a32-986e-fdf9ef446bec",
+              "seed": 4211,
+              "training_seconds": 900.0010473560542
+            }
+          ],
+          "completion_criteria": [
+            "Both declared cells, every diagnostic scalar and every trusted real endpoint are present; otherwise INCOMPLETE.",
+            "The challenger completes the controller-required genuine 900-second elapsed training loop with verified timing and recorded actual updates/exposures.",
+            "Frozen source/checkpoint/configuration identities and recorded inference match exactly; frozen weights are never reinitialized.",
+            "Disposition reports the joint screening criterion separately from execution completeness and preserves negative results."
+          ],
+          "paired_controls": "NOT_MEASURED",
+          "plan_id": "dense_relative_chromaticity_branch_screen_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject this checkpoint-level improvement hypothesis and retain research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1. These are LOCO custom-split development feedback \u2014 not official full-test results. Both requested arms at seed 4211 completed, with every required real endpoint and all seven screen diagnostics present; no job failed. Challenger logical AU-sPRO fell from 0.812396 to 0.692878 (difference \u22120.119519), and pooled logical pixel AP fell from 0.661122 to 0.589008 (\u22120.072115). Normal alarms increased from 1/47 to 7/47 (+6; +12.77 percentage points). This fails the declared +0.01 gains on both localization metrics and at-most-one-alarm criterion. Structural AU-sPRO improved slightly, 0.691894\u21920.697961 (+0.006067), but cannot offset the logical losses under the 80% localization priority. Synthetic screen full-AP rose 0.768489\u21920.778923 (+0.010434); its paired 36-source bootstrap 95% interval [\u22120.002557, 0.024453] includes zero. CPU end-to-end p95 changed 51.7415\u219251.3753 ms, parameters 16929\u219218729, and RSS 381.242\u2192409.172 MiB. This is a measured unsuccessful challenger, not missing execution or a demonstrated localization improvement."
+          },
+          "seeds": [
+            4211
+          ]
+        },
+        {
+          "baseline_arm_id": "incumbent",
+          "cells": [],
+          "completion_criteria": [
+            "The exact frozen checkpoint completes its declared diagnostic with 18 calibration and 36 assessment sources.",
+            "All 18 omission records and every required scalar are present; missing records mean INCOMPLETE.",
+            "Completion is execution coverage only; support additionally requires maximum_additional_alarms >= 4."
+          ],
+          "paired_controls": "NOT_APPLICABLE",
+          "plan_id": "dense_calibration_leverage_execution_v2_plan",
+          "review": {},
+          "seeds": [
+            4211
+          ]
+        }
+      ],
+      "review_after_all_training": 17,
+      "training_runs": 73
+    },
+    {
+      "campaign_id": "e2a5e367-d5df-4878-a9df-3d59cbbebf5a",
+      "complete_multiseed_training_plans": 14,
+      "completed_training_loops": 72,
+      "exact_prior_training_configuration_duplicates": 0,
+      "frozen_runs": 5,
+      "optional_training_loops_upper_bound": 37,
+      "plans": [
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.929217740893364,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7543820464992264,
+                "dev_real/logical_pixel_ap_pooled": 0.6083883416744185,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6988310580810039
+              },
+              "run_id": "02046f28-079e-5097-8b62-7bdc1fb3f784",
+              "seed": 9103,
+              "training_seconds": 900.0036201979965
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.56271352991462,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7390755766957031,
+                "dev_real/logical_pixel_ap_pooled": 0.6247228031855654,
+                "dev_real/normal_false_positives": 4,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.684123103016262
+              },
+              "run_id": "a90dad12-ee21-544e-8772-c5283ae4a6f8",
+              "seed": 9127,
+              "training_seconds": 900.0016848277301
+            },
+            {
+              "arm": "reallocated",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.24885281547904,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7141816472296036,
+                "dev_real/logical_pixel_ap_pooled": 0.6154916148786836,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5986424411965564
+              },
+              "run_id": "3f3bf7da-426a-593b-bae4-7358d0b5e02e",
+              "seed": 9103,
+              "training_seconds": 900.0009028031491
+            },
+            {
+              "arm": "reallocated",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.357435528188944,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7824639766632626,
+                "dev_real/logical_pixel_ap_pooled": 0.6431563825995967,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6771837187479801
+              },
+              "run_id": "29f07170-c2f3-5ee8-bee4-6f022be14d20",
+              "seed": 9127,
+              "training_seconds": 900.0034171608277
+            },
+            {
+              "arm": "incumbent",
+              "execution": "frozen",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.74153205007314,
+                "dev_real/logical_au_spro_0_05_compatible": 0.8123964239167387,
+                "dev_real/logical_pixel_ap_pooled": 0.6611220203423716,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6918940127784214
+              },
+              "run_id": "aa03063a-66f5-5d84-a6e8-a1a5e37ca254",
+              "seed": 9103,
+              "training_seconds": 0.0
+            },
+            {
+              "arm": "incumbent",
+              "execution": "frozen",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.74153205007314,
+                "dev_real/logical_au_spro_0_05_compatible": 0.8123964239167387,
+                "dev_real/logical_pixel_ap_pooled": 0.6611220203423716,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6918940127784214
+              },
+              "run_id": "80b1086f-6de5-5952-9f46-50931277c237",
+              "seed": 9127,
+              "training_seconds": 0.0
+            }
+          ],
+          "completion_criteria": [
+            "All six arm/seed cells finish; all four new models reach the trusted complete elapsed-loop target with valid timing.",
+            "All declared scalar measurements, synthetic source records, authentic fresh trajectories and fresh-pair control receipts are available; otherwise mark INCOMPLETE.",
+            "Report each seed's real differences, their mean and sample SD, terminal count differences and common-prefix verification separately from source-bootstrap intervals.",
+            "Hypothesis acceptance requires both +0.01 logical gains, zero additional normal alarms and structural loss no greater than 0.01 at each fresh seed; completeness alone supplies no support.",
+            "Research-incumbent ranking and scientific confirmation are reported separately; this study does not confirm promotion."
+          ],
+          "paired_controls": "NOT_MEASURED",
+          "plan_id": "dense_equal_extent_dilation_allocation_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "The deterministic record reports COMPLETE_EXPLORATORY: all six cells completed, all declared scalars were present, and four fresh models reached timing-verified 900-second loops. The predeclared improvement criterion failed. Reallocated-minus-ordinary differences at seeds 9103/9127 were logical AU-sPRO \u22120.040200/+0.043388, logical pixel AP +0.007103/+0.018434, structural AU-sPRO \u22120.100189/\u22120.006939, and normal alarms \u22121/\u22121 (2\u21921 and 4\u21923 among 47). Descriptive paired means \u00b1 sample SD were +0.001594\u00b10.059106 AU-sPRO and +0.012768\u00b10.008012 AP; these are not significance tests. Synthetic spatial AP decreased \u22120.045454/\u22120.019741, with checkpoint-conditional source-bootstrap 95% intervals [\u22120.060541,\u22120.031424]/[\u22120.028630,\u22120.011924]; synthetic seam-only alarms increased +0.027778/+0.020833. CPU feedback p95 improved 1.680/1.205 ms and VRAM decreased 1.526 MiB; parameters and serialization remained 16,929 and 70,833 bytes. These are mixed trade-offs, not a localization improvement. The retained seed-4211 incumbent remains stronger on both logical metrics than every fresh checkpoint: 0.812396 AU-sPRO, 0.661122 AP, and 1/47 alarms. Retain it under the 60/20/10/10 research policy; no scientific confirmation or promotion follows. All real measurements are LOCO custom-split development feedback \u2014 not official full-test results."
+          },
+          "seeds": [
+            9103,
+            9127
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.87709387391805,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7331111012848863,
+                "dev_real/logical_pixel_ap_pooled": 0.6058873256118108,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5898504867142653
+              },
+              "run_id": "74686f2a-2562-5de8-9b45-2cb427f9cabf",
+              "seed": 9209,
+              "training_seconds": 900.0048153060488
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.40398619696498,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7661008264945841,
+                "dev_real/logical_pixel_ap_pooled": 0.6460678240125258,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6618911916152938
+              },
+              "run_id": "55d0f23f-3c3d-53da-b4d0-ae22933f390a",
+              "seed": 9221,
+              "training_seconds": 900.0084350830875
+            },
+            {
+              "arm": "independent",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.484177052974694,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7690226633967114,
+                "dev_real/logical_pixel_ap_pooled": 0.606438851561268,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7225786687225928
+              },
+              "run_id": "75bdb6e4-2185-5f69-b940-b408688f9a7a",
+              "seed": 9209,
+              "training_seconds": 900.0080749620683
+            },
+            {
+              "arm": "independent",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.65801793336868,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6454187201313083,
+                "dev_real/logical_pixel_ap_pooled": 0.575577717115521,
+                "dev_real/normal_false_positives": 4,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5945953452674935
+              },
+              "run_id": "5d593fda-ba12-5d6d-88c7-9062f2f93404",
+              "seed": 9221,
+              "training_seconds": 900.0031813490205
+            },
+            {
+              "arm": "incumbent",
+              "execution": "frozen",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.74153205007314,
+                "dev_real/logical_au_spro_0_05_compatible": 0.8123964239167387,
+                "dev_real/logical_pixel_ap_pooled": 0.6611220203423716,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6918940127784214
+              },
+              "run_id": "857cd2df-5033-5741-a583-a35ac37b35c0",
+              "seed": 9209,
+              "training_seconds": 0.0
+            },
+            {
+              "arm": "incumbent",
+              "execution": "frozen",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.74153205007314,
+                "dev_real/logical_au_spro_0_05_compatible": 0.8123964239167387,
+                "dev_real/logical_pixel_ap_pooled": 0.6611220203423716,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6918940127784214
+              },
+              "run_id": "d0d70f3f-3a3d-51e2-bd71-e359a53d9b05",
+              "seed": 9221,
+              "training_seconds": 0.0
+            }
+          ],
+          "completion_criteria": [
+            "All six arm/seed cells, declared diagnostic scalars and requested trusted real measurements must execute; otherwise INCOMPLETE.",
+            "Four fresh models must reach the controller-supplied complete elapsed-loop target with verified timing; frozen jobs must reuse exact pinned weights.",
+            "Export authentic trajectories and fresh-only initialization/optimizer/prepared-input receipts; missing verification remains explicitly unresolved, never inferred from equal seed labels.",
+            "Report mechanism observations, real localization effect, joint acceptance, weighted incumbent selection and scientific confirmation separately; completeness alone provides no support."
+          ],
+          "paired_controls": "NOT_MEASURED",
+          "plan_id": "dense_independent_source_copy_learning_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "COMPLETE_EXPLORATORY: all six cells completed, all requested scalar measurements are present, and four fresh models reached verified 900-second elapsed loops. Independent-minus-ordinary differences at seeds 9209/9221 were logical AU-sPRO +0.035912/-0.120682, logical pixel AP +0.000552/-0.070490, structural AU-sPRO +0.132728/-0.067296, and normal false positives +1/+3 (2\u21923 and 1\u21924 among 47). Descriptive paired mean\u00b1sample SD: logical AU-sPRO -0.042385\u00b10.110728 and AP -0.034969\u00b10.050234. The predeclared joint improvement criterion fails at both seeds; this is a measured negative screening result, not job failure. Synthetic transfer AP decreased 0.007010/0.011792 and seam-only alarms increased 0.020833/0.125000. Mechanism observations show learning of the selected synthetic route, without evidence of improved logical attribution. The fixed seed-4211 research incumbent remains stronger than every fresh checkpoint on both logical metrics: AU-sPRO 0.812396, AP 0.661122, and 1/47 normal alarms. Retain it under the 60/20/10/10 policy; neither scientific confirmation nor deployment certification follows. All real scores are LOCO custom-split development feedback \u2014 not official full-test results."
+          },
+          "seeds": [
+            9209,
+            9221
+          ]
+        },
+        {
+          "baseline_arm_id": "degraded192",
+          "cells": [
+            {
+              "arm": "native128",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.487798012793064,
+                "dev_real/logical_au_spro_0_05_compatible": 0.5554759379091112,
+                "dev_real/logical_pixel_ap_pooled": 0.455901073881541,
+                "dev_real/normal_false_positives": 5,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.3990512629360839
+              },
+              "run_id": "c535eb37-30af-5a19-9a62-d34ea7fad8cd",
+              "seed": 9403,
+              "training_seconds": 900.0441849362105
+            },
+            {
+              "arm": "native128",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.75798179209232,
+                "dev_real/logical_au_spro_0_05_compatible": 0.5927498280134591,
+                "dev_real/logical_pixel_ap_pooled": 0.4796036679923148,
+                "dev_real/normal_false_positives": 9,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.40799003633978925
+              },
+              "run_id": "570f963a-d0aa-5411-9792-e3e0a0929522",
+              "seed": 9421,
+              "training_seconds": 900.0453259227797
+            },
+            {
+              "arm": "degraded192",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 65.21446714177726,
+                "dev_real/logical_au_spro_0_05_compatible": 0.508517026853429,
+                "dev_real/logical_pixel_ap_pooled": 0.4204576456524247,
+                "dev_real/normal_false_positives": 7,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.349703074935466
+              },
+              "run_id": "a56eb8a7-b7f5-505a-987a-a46d3b623634",
+              "seed": 9403,
+              "training_seconds": 900.070864402689
+            },
+            {
+              "arm": "degraded192",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 64.83880616724491,
+                "dev_real/logical_au_spro_0_05_compatible": 0.44449622988777154,
+                "dev_real/logical_pixel_ap_pooled": 0.41634547675104483,
+                "dev_real/normal_false_positives": 4,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.3335189209086432
+              },
+              "run_id": "b6fbebdc-d066-5253-8083-dc52edb11170",
+              "seed": 9421,
+              "training_seconds": 900.1057643936947
+            },
+            {
+              "arm": "native192",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 64.80363197624683,
+                "dev_real/logical_au_spro_0_05_compatible": 0.3703817219202457,
+                "dev_real/logical_pixel_ap_pooled": 0.34391403215683725,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.36175029608773196
+              },
+              "run_id": "6ff6dad6-f846-5179-8145-caa8cf9de4d0",
+              "seed": 9403,
+              "training_seconds": 900.0781365470029
+            },
+            {
+              "arm": "native192",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 64.01693103834987,
+                "dev_real/logical_au_spro_0_05_compatible": 0.4641227481303698,
+                "dev_real/logical_pixel_ap_pooled": 0.4140152476290825,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.33278875876400665
+              },
+              "run_id": "5fdd927b-62a1-568c-8a2a-60566d2a15d3",
+              "seed": 9421,
+              "training_seconds": 900.1028684051707
+            }
+          ],
+          "completion_criteria": [
+            "All six cells complete the controller elapsed target and every requested measurement; missing original-source preprocessing or interrupted cells mean INCOMPLETE.",
+            "Review initial-state, optimizer and all-route prepared-input common-prefix receipts; disclose terminal exposure/update differences.",
+            "Primary support requires native192 minus degraded192 logical AU-sPRO and AP each>=0.01, zero additional normal alarms and structural loss<=0.01 at both seeds.",
+            "Report mechanism evidence, real localization, joint acceptance, incumbent ranking and scientific confirmation separately; completion alone supports none of them."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_native_detail_resolution_control_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "COMPLETE_EXPLORATORY: all three arms at seeds 9403/9421 completed timing-verified 900-second loops and every required measurement; no jobs failed. LOCO custom-split development feedback \u2014 not official full-test results. Native192-minus-degraded192 logical AU-sPRO differences were -0.138135/+0.019627 and pooled pixel AP differences -0.076544/-0.002330. Descriptive paired means \u00b1 sample SD were -0.059254 \u00b1 0.111554 and -0.039437 \u00b1 0.052477. Normal alarms improved 7\u21920 and 4\u21920 among 47; structural AU-sPRO changed +0.012047/-0.000730. Thus normal and structural constraints passed, but the predeclared joint localization requirement failed at both seeds. Native128 exceeded degraded192 on localization at both seeds: AU-sPRO +0.046959/+0.148254 and AP +0.035443/+0.063258, with alarms -2/+5. Native128 was approximately 11.90 ms faster and 13.43 MiB smaller in CPU RSS on average. All models have 16,929 parameters. Authentic detail preprocessing was verified; a beneficial detail-learning mechanism was not established. Retain the active research incumbent, run 228f30e1-7544-51cc-a124-6ecb08a17cb1: its historical AU-sPRO/AP 0.812396/0.661122 exceed every new cell. This is exploratory ranking against an unmatched historical checkpoint, not method confirmation. Trusted promotion eligibility remains false."
+          },
+          "seeds": [
+            9403,
+            9421
+          ]
+        },
+        {
+          "baseline_arm_id": "scalar",
+          "cells": [
+            {
+              "arm": "scalar",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.19613192602991,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7262216968592045,
+                "dev_real/logical_pixel_ap_pooled": 0.6019924429687705,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6964350162226984
+              },
+              "run_id": "e90d8577-e265-5c88-8e10-fe467f5dd131",
+              "seed": 9601,
+              "training_seconds": 900.0051931161433
+            },
+            {
+              "arm": "scalar",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.43948344141245,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7807900851242963,
+                "dev_real/logical_pixel_ap_pooled": 0.5980889045877351,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6977237640325819
+              },
+              "run_id": "14158edc-f76c-5a25-a2c5-7760ab6e20e3",
+              "seed": 9623,
+              "training_seconds": 900.0049870009534
+            },
+            {
+              "arm": "vectorized",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.47335087135434,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7356232235655911,
+                "dev_real/logical_pixel_ap_pooled": 0.6159524525651272,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6866247511458491
+              },
+              "run_id": "54068d07-137f-580e-ac08-8febc8b928ee",
+              "seed": 9601,
+              "training_seconds": 900.0038222032599
+            },
+            {
+              "arm": "vectorized",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.24698670208454,
+                "dev_real/logical_au_spro_0_05_compatible": 0.779156884937911,
+                "dev_real/logical_pixel_ap_pooled": 0.6365026796038881,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6847750871026156
+              },
+              "run_id": "88f5e87d-ae0c-52a6-aec6-719f365e6e7d",
+              "seed": 9623,
+              "training_seconds": 900.0016653221101
+            }
+          ],
+          "completion_criteria": [
+            "All four cells complete the controller-supplied900-second elapsed training loop and every declared diagnostic and real measurement.",
+            "Missing cells, traces, prefix receipts or failed equivalence leave the scientific comparison INCOMPLETE.",
+            "Execution completeness is separate from support; report every seed and terminal exposure difference without best-seed selection."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_batched_preparation_throughput_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "All four scalar/vectorized \u00d7 9601/9623 cells completed genuine 900-second loops, required diagnostics and real measurements without job failures. Mechanism: preparation equivalence passed, but vectorization reduced updates by 12,776/12,841 (about 8.2%), contradicting the preregistered \u226525% increase. Preparation fraction rose from 14.66%/14.57% to 21.49%/21.44%. LOCO custom-split development feedback \u2014 not official full-test results: scalar\u2192vectorized AU-sPRO was 0.726222\u21920.735623 and 0.780790\u21920.779157; AP was 0.601992\u21920.615952 and 0.598089\u21920.636503; normal alarms were 2\u21920 and 1\u21921 of 47. Paired mean \u00b1 sample SD: AU-sPRO +0.003884 \u00b1 0.007803; AP +0.026187 \u00b1 0.017291. Structural AU-sPRO fell 0.009810/0.012949. Overall acceptance failed: neither seed achieved the required +0.01 AU-sPRO, throughput failed both seeds, and seed 9623 exceeded the permitted structural loss. Research selection: retain incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1, whose AU-sPRO/AP 0.812396/0.661122 exceed every new cell under the localization-first 60/20/10/10 policy. Independent scientific confirmation remains absent; trusted promotion eligibility is false."
+          },
+          "seeds": [
+            9601,
+            9623
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.1709063090384,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7686937787491241,
+                "dev_real/logical_pixel_ap_pooled": 0.6303725120252958,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6979776956573434
+              },
+              "run_id": "eac5d5b9-6926-5f09-ac39-03466afc03a8",
+              "seed": 9803,
+              "training_seconds": 900.0034393309616
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.94229630380869,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7986128966451347,
+                "dev_real/logical_pixel_ap_pooled": 0.631678037858648,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7243247569848057
+              },
+              "run_id": "da393f49-5c2c-59d3-b893-7015aaf90e2a",
+              "seed": 9829,
+              "training_seconds": 900.0056814118288
+            },
+            {
+              "arm": "correct",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.08749948069453,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7490229635304504,
+                "dev_real/logical_pixel_ap_pooled": 0.5730803689827224,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6334396657925274
+              },
+              "run_id": "7e0b6cca-590a-5cd7-9ac4-591960af9f8f",
+              "seed": 9803,
+              "training_seconds": 900.0027903500013
+            },
+            {
+              "arm": "correct",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.89243394508957,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6930296435602599,
+                "dev_real/logical_pixel_ap_pooled": 0.5714693006089147,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6094345427510769
+              },
+              "run_id": "dd770402-7e72-5751-b28b-4bda09d62b37",
+              "seed": 9829,
+              "training_seconds": 900.0024813301861
+            },
+            {
+              "arm": "shifted",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.307444997131824,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7547557415447277,
+                "dev_real/logical_pixel_ap_pooled": 0.6185768321835302,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6737364699087097
+              },
+              "run_id": "8a343efa-3a62-5237-90a9-a0ed970321a3",
+              "seed": 9803,
+              "training_seconds": 900.00665092282
+            },
+            {
+              "arm": "shifted",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.808149460703135,
+                "dev_real/logical_au_spro_0_05_compatible": 0.8049821343663908,
+                "dev_real/logical_pixel_ap_pooled": 0.6469746003264453,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6703569081500118
+              },
+              "run_id": "063e02a2-e86b-5446-8d86-5a2969dc41de",
+              "seed": 9829,
+              "training_seconds": 900.0021873810329
+            }
+          ],
+          "completion_criteria": [
+            "All three arms at both seeds complete the genuine controller-supplied elapsed-loop target, diagnostics and required real measurements; missing cells remain INCOMPLETE.",
+            "Trusted fresh-only initial-state, optimizer and four prepared-input common-prefix observations are evaluated; report missing verification rather than inferring equality.",
+            "Report correct-minus-ordinary and correct-minus-shifted differences for every seed, mean, sample dispersion, signs and terminal training-count differences.",
+            "Hypothesis support requires both logical endpoints improve by at least0.01 against each control at each seed, zero additional normal alarms among47 and structural AU-sPRO loss at most0.01.",
+            "Report mechanism observations, real localization effects, joint acceptance, exploratory ranking and scientific confirmation separately; completion alone supplies none of the latter claims."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_normal_cross_region_matching_auxiliary_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Measured negative localization result; no job failure. All six ordinary/correct/shifted \u00d7 9803/9829 cells completed verified 900-second loops, required diagnostics and real measurements. Source inspection confirms the changed setting selects BCE alone or BCE + 0.1 correct/shifted correspondence CE; all arms compute both routes. No pretrained weights are used. Correct correspondence learned the training task: final correct CE was 0.11499/0.11220 versus ordinary 1.37841/1.37847, while shifted CE rose to 28.30438/30.90599. This mechanism effect did not transfer to localization. LOCO custom-split development feedback \u2014 not official full-test results: correct-minus-ordinary logical AU-sPRO differences were -0.019671/-0.105583, mean -0.062627, sample SD 0.060749; AP differences were -0.057292/-0.060209, mean -0.058750, SD 0.002062. Correct-minus-shifted AU-sPRO differences were -0.005733/-0.111952, mean -0.058843, SD 0.075108; AP differences were -0.045496/-0.075505, mean -0.060501, SD 0.021220. Both endpoints declined against both controls at both seeds. Structural AU-sPRO declined versus ordinary by 0.064538/0.114890 and versus shifted by 0.040297/0.060922, exceeding the permitted 0.01 loss. Normal alarms were ordinary 1/2, correct 1/2 and shifted 3/2 among 47: correct passed the zero-additional-alarm condition but failed overall predeclared acceptance. All deployed models have 16,929 parameters; correct versus ordinary CPU p95 changed -0.083/-0.050 ms and RSS +0.848/+0.988 MiB. Retain research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1 under the unchanged 60/20/10/10 policy: its logical AU-sPRO/AP 0.812396/0.661122 exceed every new cell. Research ranking, deployment certification and independent scientific confirmation remain separate; promotion eligibility is false."
+          },
+          "seeds": [
+            9803,
+            9829
+          ]
+        },
+        {
+          "baseline_arm_id": "disabled",
+          "cells": [
+            {
+              "arm": "disabled",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.12995193526149,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7570026656695273,
+                "dev_real/logical_pixel_ap_pooled": 0.6152353274647726,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7173565932086047
+              },
+              "run_id": "68575e5a-3b06-504e-b4b8-bef00f2c9a9c",
+              "seed": 10007,
+              "training_seconds": 900.001454831101
+            },
+            {
+              "arm": "disabled",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.20939051359892,
+                "dev_real/logical_au_spro_0_05_compatible": 0.778413430626117,
+                "dev_real/logical_pixel_ap_pooled": 0.64080511427508,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7235847652596115
+              },
+              "run_id": "645d3888-141e-56ee-94e0-f9b3f58a192b",
+              "seed": 10039,
+              "training_seconds": 900.0033517931588
+            },
+            {
+              "arm": "spatial",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.341733664274194,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7835466237455315,
+                "dev_real/logical_pixel_ap_pooled": 0.616273819700095,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7396672205580946
+              },
+              "run_id": "6e977e70-e1e1-5974-bf6a-3d527bee58ea",
+              "seed": 10007,
+              "training_seconds": 900.0014440501109
+            },
+            {
+              "arm": "spatial",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.06634420901536,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7904308862788242,
+                "dev_real/logical_pixel_ap_pooled": 0.6669702178298075,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6738880590637891
+              },
+              "run_id": "c4a76779-d13f-51ee-b14c-6c46f4edb3f1",
+              "seed": 10039,
+              "training_seconds": 900.0045859562233
+            },
+            {
+              "arm": "scrambled",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.075740206986666,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7915851162969076,
+                "dev_real/logical_pixel_ap_pooled": 0.6470626136704741,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6540796358531892
+              },
+              "run_id": "eef62430-c286-5496-829c-c632cc15a049",
+              "seed": 10007,
+              "training_seconds": 900.0059463009238
+            },
+            {
+              "arm": "scrambled",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.844970114529126,
+                "dev_real/logical_au_spro_0_05_compatible": 0.8081041016997849,
+                "dev_real/logical_pixel_ap_pooled": 0.6658554612165359,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6649588215237475
+              },
+              "run_id": "8992ada1-61be-571b-8274-c82496cb705c",
+              "seed": 10039,
+              "training_seconds": 900.0026009469293
+            }
+          ],
+          "completion_criteria": [
+            "All three arms at both seeds finish verified full elapsed targets and every declared measurement.",
+            "Export and analyze both spatial-minus-disabled and spatial-minus-scrambled differences across every seed,including actual training-count differences.",
+            "Missing cells,receipts or required diagnostics remain INCOMPLETE; complete execution alone does not support the hypothesis."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_coarse_context_topology_learning_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "COMPLETE_EXPLORATORY: all disabled/spatial/scrambled arms at seeds 10007 and 10039 completed verified 900-second loops and every required scalar diagnostic; no jobs failed. Source inspection confirms only coarse_context_mode selects the deployed branch: both routes are computed, with shared branch parameters, authentic or fixed scrambled neighborhoods, inverse permutation and bilinear restoration. No pretrained weights are used. LOCO custom-split development feedback \u2014 not official full-test results: spatial-minus-disabled logical AU-sPRO differences were +0.026544/+0.012017 (mean +0.019281, sample SD 0.010272); pixel AP +0.001038/+0.026165 (mean +0.013602, SD 0.017767). Spatial-minus-scrambled AU-sPRO was -0.008038/-0.017673 and AP -0.030789/+0.001115. Thus authentic topology failed its predeclared superiority requirement. Spatial also added one normal alarm at seed 10007 and lost 0.049697 structural AU-sPRO at seed 10039, failing joint acceptance. Scrambled improved logical AU-sPRO/AP against disabled at both seeds, but lost structural AU-sPRO by 0.063277/0.058626 and changed normal alarms by -1/+2. Mechanism effect: both branches learned nonzero logits and reduced synthetic-training BCE; spatial achieved lower BCE while scrambled achieved higher real logical AU-sPRO. Research selection: retain incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1 under the unchanged 60/20/10/10 policy. Independent scientific confirmation and promotion remain unavailable."
+          },
+          "seeds": [
+            10007,
+            10039
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.35733946412801,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7719546061735516,
+                "dev_real/logical_pixel_ap_pooled": 0.6445896052781296,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6078741539248108
+              },
+              "run_id": "e99c345b-beeb-555a-b8b9-8d91458cb1d7",
+              "seed": 10103,
+              "training_seconds": 900.0009434977546
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.62908786535263,
+                "dev_real/logical_au_spro_0_05_compatible": 0.765755076930706,
+                "dev_real/logical_pixel_ap_pooled": 0.6487054948227038,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6861464110168672
+              },
+              "run_id": "44a85828-42bf-5c87-ba55-a2dcb48708bb",
+              "seed": 10133,
+              "training_seconds": 900.0062881582417
+            },
+            {
+              "arm": "residual",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.71999202668667,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7935892675646578,
+                "dev_real/logical_pixel_ap_pooled": 0.6378724188539392,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6360106347474201
+              },
+              "run_id": "ba63d69b-542d-5e25-8548-f7c935412029",
+              "seed": 10103,
+              "training_seconds": 900.0000610831194
+            },
+            {
+              "arm": "residual",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.43219917267561,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7311486639546666,
+                "dev_real/logical_pixel_ap_pooled": 0.6107051692948331,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6848077183530508
+              },
+              "run_id": "8504051c-6379-5ddf-afb1-38a65eb7b0da",
+              "seed": 10133,
+              "training_seconds": 900.0033778292127
+            }
+          ],
+          "completion_criteria": [
+            "Both arms at both seeds complete the full trusted elapsed-loop target and all declared measurements; otherwise INCOMPLETE.",
+            "Verify declared initial-state, optimizer and prepared-input common prefixes; report terminal count differences without claiming equal exposures.",
+            "Report every seed and joint real acceptance separately from auxiliary learning, weighted selection and confirmation."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_signed_edit_residual_auxiliary_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "The signed-residual auxiliary learned its synthetic task but failed the predeclared logical-localization improvement hypothesis. This is a measured negative screening result, with no job failures. All four ordinary/residual cells at seeds 10103 and 10133 completed verified 900-second elapsed loops and all required measurements; completion reports no missing work.\n\nLOCO custom-split development feedback \u2014 not official full-test results: at seed 10103, ordinary\u2192residual logical AU-sPRO was 0.771955\u21920.793589, pooled logical pixel AP 0.644590\u21920.637872, structural AU-sPRO 0.607874\u21920.636011 and normal alarms 0\u21920 among 47. At seed 10133, corresponding results were 0.765755\u21920.731149, 0.648705\u21920.610705, 0.686146\u21920.684808 and 0\u21921 alarms. Paired logical AU-sPRO differences were +0.021635/\u22120.034606, mean \u22120.006486, sample SD 0.039768; AP differences were \u22120.006717/\u22120.038000, mean \u22120.022359, SD 0.022121. These are descriptive two-seed differences, not significance tests. Neither seed satisfies the required +0.01 improvement on both logical metrics; seed 10133 additionally violates zero additional normal alarms. Structural differences +0.028136/\u22120.001339 satisfy the specified maximum 0.01 loss.\n\nSource inspection confirms the only selected training-setting change is edit_residual_lambda 0\u21920.1. Both arms compute BCE and signed RGB residual MSE using the same GroupNorm localizer and auxiliary head; the auxiliary head is removed for deployment. Final synthetic-training residual MSE falls from 0.003108/0.003055 to 0.001712/0.001674, and positive-support MSE from 0.048420/0.047399 to 0.022858/0.022684. Exterior residual MSE increases from approximately 3.67e\u22127 to 0.000210/0.000194. This establishes auxiliary task learning with greater exterior reconstruction error, not improved anomaly-map spatial attribution.\n\nResearch selection: retain active incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1 under the unchanged 60/20/10/10 policy and 80% localization priority. Its logical AU-sPRO/AP 0.812396/0.661122 exceed every new cell. New cells have 16,929 deployment parameters, CPU p95 52.629\u201353.432 ms and RSS 377.910\u2013381.039 MiB; small memory differences do not offset localization losses. Independent scientific confirmation is absent and trusted promotion_eligible remains false."
+          },
+          "seeds": [
+            10103,
+            10133
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.2999631948769,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7169218606549712,
+                "dev_real/logical_pixel_ap_pooled": 0.5964846767730569,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6682931020024576
+              },
+              "run_id": "a23bfe46-32cd-5d1f-85d0-649b4782fc60",
+              "seed": 10301,
+              "training_seconds": 900.0018664277159
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.61999303475022,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7655411430115522,
+                "dev_real/logical_pixel_ap_pooled": 0.6400363601024142,
+                "dev_real/normal_false_positives": 10,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6630133702655897
+              },
+              "run_id": "b07cf539-6f45-5d4f-aec1-5d829f7d97bb",
+              "seed": 10321,
+              "training_seconds": 900.0041396268643
+            },
+            {
+              "arm": "foreign_arbitrary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.69196452572942,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7096517825548522,
+                "dev_real/logical_pixel_ap_pooled": 0.6107703307671785,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6484974387826195
+              },
+              "run_id": "88300ffe-0236-5767-b86d-d5b9682ad545",
+              "seed": 10301,
+              "training_seconds": 900.0056170439348
+            },
+            {
+              "arm": "foreign_arbitrary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.31659794226289,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6683882225515776,
+                "dev_real/logical_pixel_ap_pooled": 0.564499934953254,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6035485952918951
+              },
+              "run_id": "19415ffa-25e9-526a-9d3d-90cf0ac122b7",
+              "seed": 10321,
+              "training_seconds": 900.0115072811022
+            },
+            {
+              "arm": "foreign_aligned",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.39582557603717,
+                "dev_real/logical_au_spro_0_05_compatible": 0.39499601096603815,
+                "dev_real/logical_pixel_ap_pooled": 0.3543134452833014,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.4486072073691602
+              },
+              "run_id": "b408a541-2a15-5cc8-a62a-605820dcc25a",
+              "seed": 10301,
+              "training_seconds": 900.00293121906
+            },
+            {
+              "arm": "foreign_aligned",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.71470008790493,
+                "dev_real/logical_au_spro_0_05_compatible": 0.5538095247705023,
+                "dev_real/logical_pixel_ap_pooled": 0.39735774710679905,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6350317406771058
+              },
+              "run_id": "c20af6b8-f8b4-5259-b758-18ec4bea6f80",
+              "seed": 10321,
+              "training_seconds": 900.012077416759
+            }
+          ],
+          "completion_criteria": [
+            "All three arms at both seeds complete the full trusted elapsed-loop target and every required measurement.",
+            "Trusted initial-state, optimizer and both stacked prepared-input common-prefix receipts are available; report terminal update and exposure differences.",
+            "Report aligned-minus-ordinary and aligned-minus-foreign_arbitrary outcomes across every seed, including failed acceptance criteria; completion alone is not support.",
+            "Missing cells, authentic traces, receipts or diagnostics leave the comparison INCOMPLETE."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_coordinate_aligned_foreign_copy_ablation_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Measured negative hypothesis result, with no job failures. All three arms \u00d7 seeds 10301/10321 completed verified 900-second loops, required measurements and audit diagnostics. COMPLETE_CONTROLLED describes execution coverage; scientific eligibility remains EXPLORATORY and promotion_eligible=false.\n\nLOCO custom-split development feedback \u2014 not official full-test results. In seed order 10301/10321, ordinary logical AU-sPRO/AP was 0.716922/0.596485 and 0.765541/0.640036; foreign_arbitrary was 0.709652/0.610770 and 0.668388/0.564500; foreign_aligned was 0.394996/0.354313 and 0.553810/0.397358.\n\nAligned-minus-ordinary AU-sPRO differences were \u22120.321926/\u22120.211732, mean \u22120.266829, sample SD 0.077919; AP differences \u22120.242171/\u22120.242679, mean \u22120.242425, SD 0.000359. Derived aligned-minus-foreign_arbitrary differences were \u22120.314656/\u22120.114579 AU-sPRO and \u22120.256457/\u22120.167142 AP. Both logical endpoints deteriorated against both controls at both seeds. The required +0.01 gains failed throughout. Structural differences versus ordinary were \u22120.219686/\u22120.027982, both exceeding the allowed 0.01 loss; versus foreign_arbitrary they were \u22120.199890/+0.031483.\n\nNormal alarms among 47 were ordinary 1/10, foreign_arbitrary 1/0, aligned 1/3. Aligned passed zero-additional-alarms versus ordinary but failed versus foreign_arbitrary at seed 10321 by three alarms. Overall predeclared acceptance failed. Lower alarms and slightly lower latency do not compensate for the localization losses under the fixed 60/20/10/10 ranking.\n\nMechanism observation: source inspection confirms only copy_route selects the trained BCE route; architecture, Adam settings and deployed scoring are unchanged. All routes are prepared and forwarded. Aligned selected BCE fell 0.058923\u21920.021154 and 0.058036\u21920.020052, but remained above ordinary final BCE 0.013823/0.013858. This demonstrates synthetic-task learning, not logical-relationship learning. Retain active research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1, whose AU-sPRO/AP is 0.812396/0.661122 with 1/47 alarms. No independent scientific confirmation or deployment certification follows."
+          },
+          "seeds": [
+            10301,
+            10321
+          ]
+        },
+        {
+          "baseline_arm_id": "constant",
+          "cells": [
+            {
+              "arm": "constant",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.52900903671979,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7469981935107052,
+                "dev_real/logical_pixel_ap_pooled": 0.6554893343635695,
+                "dev_real/normal_false_positives": 5,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6780809665292882
+              },
+              "run_id": "16a2e827-630d-5d3c-a769-61c019c37edc",
+              "seed": 10501,
+              "training_seconds": 900.0027723349631
+            },
+            {
+              "arm": "constant",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.92211249470711,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7558531948838165,
+                "dev_real/logical_pixel_ap_pooled": 0.6453288272959977,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6823041618811833
+              },
+              "run_id": "889c70b9-4978-522d-9e5e-03e884fc323c",
+              "seed": 10531,
+              "training_seconds": 900.0058316159993
+            },
+            {
+              "arm": "vertical",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.64854773506522,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7401587384087566,
+                "dev_real/logical_pixel_ap_pooled": 0.6232635450159347,
+                "dev_real/normal_false_positives": 6,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.688047750168915
+              },
+              "run_id": "260f31bb-f353-5a4a-bd18-07212fbb1463",
+              "seed": 10501,
+              "training_seconds": 900.0024151871912
+            },
+            {
+              "arm": "vertical",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.217747922986746,
+                "dev_real/logical_au_spro_0_05_compatible": 0.710563129434931,
+                "dev_real/logical_pixel_ap_pooled": 0.6188864507237803,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6485937724527988
+              },
+              "run_id": "103ebc58-26e9-5c21-beb3-0e59a43d3542",
+              "seed": 10531,
+              "training_seconds": 900.0059233400971
+            }
+          ],
+          "completion_criteria": [
+            "All two arms by two seeds finish verified complete controller-required elapsed loops and every declared measurement.",
+            "Trusted initial-state,optimizer and prepared-input common-prefix comparisons are reported; missing receipts make the intended controlled interpretation incomplete.",
+            "Report both paired logical differences,mean,sample SD,sign,normal-count and structural differences,and terminal training-count differences; completion alone is not support.",
+            "Acceptance requires both logical gains at least0.01,zero additional normal alarms and structural loss at most0.01 at each seed; otherwise preserve partial effects and failed criteria."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_vertical_hidden_evidence_readout_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the proposed vertical-readout improvement: this is a measured negative result, with no job failures. Exact plan_id: dense_vertical_hidden_evidence_readout_v1_plan. COMPLETE_CONTROLLED records execution coverage only. Both arms \u00d7 seeds 10501/10531 completed verified 900-second loops, all required measurements and audit diagnostics; no missing cells are recorded.\n\nLOCO custom-split development feedback \u2014 not official full-test results. In seed order 10501/10531, constant\u2192vertical logical AU-sPRO was 0.746998\u21920.740159 and 0.755853\u21920.710563; pooled logical pixel AP was 0.655489\u21920.623264 and 0.645329\u21920.618886. Paired AU-sPRO differences were \u22120.006839/\u22120.045290, mean \u22120.026065, sample SD 0.027189, both negative. AP differences were \u22120.032226/\u22120.026442, mean \u22120.029334, SD 0.004089, both negative. Neither seed met either required +0.01 logical gain.\n\nNormal alarms were 5\u21926 and 1\u21921 among 47: the first pair failed zero additional alarms. Structural AU-sPRO differences were +0.009967/\u22120.033710: the second pair failed the maximum 0.01 loss. Overall predeclared acceptance failed. The first seed's structural gain is a partial trade-off, not a logical localization improvement.\n\nMeasured mechanism observation: the learned added branch remained active, but its final-decile logit RMS decreased from 8.174510/6.739317 to 4.384970/5.120662. Final synthetic-training BCE changed by +0.000128/\u22120.000115, with no consistent advantage. These observations establish neither improved attribution nor learned logical relationships.\n\nResearch selection: retain active incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1, with logical AU-sPRO/AP 0.812396/0.661122 and 1/47 alarms. All current checkpoints have lower values on both logical endpoints, no fewer normal alarms, more parameters, higher RSS and higher recorded CPU p95 latency. They provide no replacement under the fixed 60/20/10/10 ranking. The historical incumbent is a ranking reference, not this experiment's matched baseline. Independent scientific confirmation remains absent; trusted scientific_eligibility is EXPLORATORY and promotion_eligible=false."
+          },
+          "seeds": [
+            10501,
+            10531
+          ]
+        },
+        {
+          "baseline_arm_id": "bce",
+          "cells": [
+            {
+              "arm": "bce",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.82606214657426,
+                "dev_real/logical_au_spro_0_05_compatible": 0.8050539849145462,
+                "dev_real/logical_pixel_ap_pooled": 0.6671198884100775,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6604231979056459
+              },
+              "run_id": "cf8b4ca8-af2c-5850-8d57-c92e00169868",
+              "seed": 10703,
+              "training_seconds": 900.0011131791398
+            },
+            {
+              "arm": "bce",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.34852756932378,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7304186537093765,
+                "dev_real/logical_pixel_ap_pooled": 0.623140271711847,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5865568458295605
+              },
+              "run_id": "b49755d3-3d0a-5326-a267-4d926f52e44a",
+              "seed": 10729,
+              "training_seconds": 900.004939192906
+            },
+            {
+              "arm": "focal",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.00320975854992,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7395370312440996,
+                "dev_real/logical_pixel_ap_pooled": 0.5775393914979169,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7105565530177884
+              },
+              "run_id": "bc82fd6c-c13f-5ec8-9dc4-663aa0f9f223",
+              "seed": 10703,
+              "training_seconds": 900.0029186480679
+            },
+            {
+              "arm": "focal",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.18940845131874,
+                "dev_real/logical_au_spro_0_05_compatible": 0.725110745701145,
+                "dev_real/logical_pixel_ap_pooled": 0.6334338726786102,
+                "dev_real/normal_false_positives": 5,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6874126012576988
+              },
+              "run_id": "adabd0ad-465b-5956-92e3-98ed47bf39ce",
+              "seed": 10729,
+              "training_seconds": 900.0012072557583
+            }
+          ],
+          "completion_criteria": [
+            "All two arms times two seeds complete verified controller-required elapsed loops, declared diagnostics and trusted real feedback; missing cells remain INCOMPLETE.",
+            "Export authentic trajectories and trusted initial-state, optimizer and prepared-input common-prefix verification; disclose terminal count differences.",
+            "Evaluate every predeclared gain, alarm and structural criterion without equating execution completeness with support."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_focal_visible_paired_redesign_v2_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the proposed focal improvement: this is a measured negative hypothesis result, not a job failure. All four arm\u2013seed cells completed verified 900-second loops, required diagnostics and trusted feedback. COMPLETE_CONTROLLED describes execution coverage only.\n\nLOCO custom-split development feedback \u2014 not official full-test results. For seeds 10703/10729, BCE\u2192focal logical AU-sPRO was 0.805054\u21920.739537 and 0.730419\u21920.725111. Paired differences were \u22120.065517/\u22120.005308; mean \u22120.035412, sample SD 0.042574. Logical pixel AP was 0.667120\u21920.577539 and 0.623140\u21920.633434; differences \u22120.089580/+0.010294, mean \u22120.039643, SD 0.070622. Neither seed achieved both predeclared +0.01 localization gains. Normal alarms were 1\u21921 and 1\u21925 among 47, failing zero additional alarms at seed 10729. Structural AU-sPRO improved +0.050133/+0.100856, satisfying its safeguard. Overall acceptance failed despite this useful structural effect.\n\nMeasured mechanism effect: final-decile easy-pixel gradient fractions fell from 0.292767/0.295841 to 0.029795/0.039898; paired mean \u22120.259458, SD 0.004970. Thus the intended gradient redistribution occurred without logical-localization improvement. Final BCE increased by 0.019845/0.021451. AVAILABLE attributed trajectories show declining training objectives and persistent updates, not demonstrated convergence or meaningful logical relationship learning.\n\nResearch selection: retain active incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1 under the unchanged 60/20/10/10 policy. Its AU-sPRO/AP are 0.812396/0.661122 with 1/47 alarms. Current BCE10703 has slightly higher AP but lower AU-sPRO and essentially comparable efficiency; it does not offset the AU-sPRO deficit under the localization-first ranking. Focal supplies no replacement. Independent confirmation remains absent; trusted eligibility is EXPLORATORY, promotion_eligible=false."
+          },
+          "seeds": [
+            10703,
+            10729
+          ]
+        },
+        {
+          "baseline_arm_id": "ordinary",
+          "cells": [
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.16424483805895,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6451834611513644,
+                "dev_real/logical_pixel_ap_pooled": 0.5408442061291389,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6324469932548928
+              },
+              "run_id": "14a54b20-fe9b-5ed4-a800-eb7e1309c3e2",
+              "seed": 11003,
+              "training_seconds": 900.0013090013526
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.587041258811944,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7500233059152458,
+                "dev_real/logical_pixel_ap_pooled": 0.5947282720991381,
+                "dev_real/normal_false_positives": 5,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6137092425458304
+              },
+              "run_id": "511e7937-7035-57b0-bcb5-001c910d90dc",
+              "seed": 11027,
+              "training_seconds": 900.0145812123083
+            },
+            {
+              "arm": "ordinary",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.5581477433443,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7831046458906493,
+                "dev_real/logical_pixel_ap_pooled": 0.6282089480032573,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6376127309933686
+              },
+              "run_id": "30aa43c2-df18-5685-9b2c-647cc37d3cbf",
+              "seed": 11047,
+              "training_seconds": 900.0195181649178
+            },
+            {
+              "arm": "mean4",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.95929985493421,
+                "dev_real/logical_au_spro_0_05_compatible": 0.6777087932151655,
+                "dev_real/logical_pixel_ap_pooled": 0.5609377103490487,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6136159591207143
+              },
+              "run_id": "ea060980-e145-54d7-92cf-9a5ae631d91d",
+              "seed": 11003,
+              "training_seconds": 900.0134700676426
+            },
+            {
+              "arm": "mean4",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.84734920039773,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7946521553311271,
+                "dev_real/logical_pixel_ap_pooled": 0.671536160526188,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.66204663684596
+              },
+              "run_id": "cc5faa22-a408-51fc-ad52-286540a95eab",
+              "seed": 11027,
+              "training_seconds": 900.0110017312691
+            },
+            {
+              "arm": "mean4",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 50.99063143134117,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7438292525362078,
+                "dev_real/logical_pixel_ap_pooled": 0.5808372459902451,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6146108313731422
+              },
+              "run_id": "c7f43842-87ec-5c47-b7cd-bf1bf5ce9d06",
+              "seed": 11047,
+              "training_seconds": 900.0017174603418
+            }
+          ],
+          "completion_criteria": [
+            "All six arm-seed cells complete the trusted elapsed target, diagnostics and real feedback; otherwise INCOMPLETE.",
+            "Export paired_training_seed_summary, training_count_differences and trusted common-prefix verification for every pair.",
+            "Execution completeness is separate from support; accept the hypothesis only if every fresh pair satisfies both +0.01 logical gains, zero additional normal alarms and structural loss no greater than0.01.",
+            "Report mechanism observations, logical effect, joint acceptance, research ranking and independent confirmation separately; confirmation remains absent."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_mean4_alarm_stability_replication_v4_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Reject the predeclared joint improvement hypothesis. All six ordinary/mean4 cells at seeds 11003, 11027 and 11047 completed verified 900-second loops, required audit measurements and real feedback. COMPLETE_CONTROLLED establishes execution coverage; this is a measured acceptance failure, not a job failure.\n\nLOCO custom-split development feedback \u2014 not official full-test results. In seed order, mean4-minus-ordinary logical AU-sPRO differences were +0.032525, +0.044629 and -0.039275; mean +0.012626, sample SD 0.045354. Logical pixel AP differences were +0.020094, +0.076808 and -0.047372; mean +0.016510, SD 0.062167. Normal alarms were 2\u21922, 5\u21920 and 1\u21921 among 47. Structural AU-sPRO differences were -0.018831, +0.048337 and -0.023002. Only seed 11027 passes every joint criterion: seed 11003 fails structural preservation, and seed 11047 fails both logical gains and structural preservation. Zero additional normal alarms passes in all three pairs.\n\nMeasured training effect: mean4 uses 32 rather than 8 loss-contributing presentations per update, while both arms fetch 32 and compute four BCEs. Final selected synthetic-training BCE decreases in every pair, with mean difference -0.005033. This demonstrates improved synthetic objective fitting, not repeatable logical localization or demonstrated gradient-noise reduction.\n\nResearch selection: retain active incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1 under the unchanged 60/20/10/10 policy. The strongest current mean4 checkpoint, seed 11027, records AU-sPRO/AP 0.794652/0.671536 and 0/47 alarms versus incumbent 0.812396/0.661122 and 1/47. Its localization-weighted deficit exceeds its normal-performance benefit; comparable efficiency does not reverse that ranking. The historical incumbent is a ranking reference, not a matched baseline. Scientific confirmation and deployment certification remain absent."
+          },
+          "seeds": [
+            11003,
+            11027,
+            11047
+          ]
+        },
+        {
+          "baseline_arm_id": "clean",
+          "cells": [
+            {
+              "arm": "clean",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.195695694535964,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7285513408835195,
+                "dev_real/logical_pixel_ap_pooled": 0.5884908447801723,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6400375808055577
+              },
+              "run_id": "3b19ec6e-1068-5dfe-b87b-2171599a67b8",
+              "seed": 11203,
+              "training_seconds": 900.0049194642343
+            },
+            {
+              "arm": "clean",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.99163265153765,
+                "dev_real/logical_au_spro_0_05_compatible": 0.726935062684065,
+                "dev_real/logical_pixel_ap_pooled": 0.6106839328949835,
+                "dev_real/normal_false_positives": 3,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6280137519324536
+              },
+              "run_id": "947c39ee-eb3c-5388-9d8c-9df014aa2c92",
+              "seed": 11239,
+              "training_seconds": 900.0095539679751
+            },
+            {
+              "arm": "random",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.122231014072895,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7091937018438583,
+                "dev_real/logical_pixel_ap_pooled": 0.5815422215750649,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.573584026967481
+              },
+              "run_id": "256725cf-8397-5f57-aa63-4b8a2ab78f6a",
+              "seed": 11203,
+              "training_seconds": 900.0047379960306
+            },
+            {
+              "arm": "random",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.89521228894591,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7203184130889343,
+                "dev_real/logical_pixel_ap_pooled": 0.6010506661862003,
+                "dev_real/normal_false_positives": 9,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.675011030505086
+              },
+              "run_id": "7fe208ba-2c6b-5eff-82d8-8908fde364b1",
+              "seed": 11239,
+              "training_seconds": 900.0041160862893
+            },
+            {
+              "arm": "adversarial",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.6294131539762,
+                "dev_real/logical_au_spro_0_05_compatible": 0.8068393002156289,
+                "dev_real/logical_pixel_ap_pooled": 0.6350305002906627,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6879889444067425
+              },
+              "run_id": "59869a33-0a23-54d7-8803-f5125f0fef19",
+              "seed": 11203,
+              "training_seconds": 900.0004262952134
+            },
+            {
+              "arm": "adversarial",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.040587179362774,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7417962650629484,
+                "dev_real/logical_pixel_ap_pooled": 0.6367363723917925,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.5361229677390567
+              },
+              "run_id": "573f41b3-a708-5948-83b0-baec6cb51cbe",
+              "seed": 11239,
+              "training_seconds": 900.0082915830426
+            }
+          ],
+          "completion_criteria": [
+            "All three arms at both seeds complete verified controller-target elapsed loops and every requested diagnostic and real measurement; missing work means INCOMPLETE.",
+            "Trusted receipts establish the declared initialization, optimizer and prepared-input controls over their actual common prefixes; disclose terminal count differences.",
+            "Report mechanism effect, real localization effect, joint acceptance, research ranking and absent scientific confirmation separately; a completed matrix alone supplies no support."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_input_adversarial_risk_control_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Overall predeclared hypothesis rejected, with useful partial effects. COMPLETE_CONTROLLED covers all three arms \u00d7 seeds 11203/11239, all required diagnostics and measurements, and verified 900-second loops; no job failures or missing cells. LOCO custom-split development feedback \u2014 not official full-test results. Clean/random/adversarial logical AU-sPRO was respectively 0.728551/0.709194/0.806839 at seed11203 and 0.726935/0.720318/0.741796 at seed11239; pooled logical AP was 0.588491/0.581542/0.635031 and 0.610684/0.601051/0.636736. Adversarial-minus-clean AU-sPRO differences were +0.078288/+0.014861, mean +0.046575, sample SD0.044849; AP differences +0.046540/+0.026052, mean +0.036296, SD0.014487. Both logical endpoints exceed both controls by \u22650.01 at both seeds. However, clean\u2192adversarial normal alarms were 0\u21921 and 3\u21920 among47, and structural AU-sPRO differences were +0.047951/\u22120.091891: seed11203 fails zero additional alarms; seed11239 fails structural preservation. Neither pair passes joint acceptance. Mechanism effect: synthetic five-step attack-excess BCE falls from 0.121928/0.098825 to 0.016282/0.016208; paired source-bootstrap95% intervals for the reductions are [\u22120.118017,\u22120.094800]/[\u22120.099871,\u22120.066975], also negative against random. This supports checkpoint-conditional synthetic risk reduction, not learned logical relationships. Research selection: retain active incumbent228f30e1-7544-51cc-a124-6ecb08a17cb1 under the fixed60/20/10/10 policy; its AU-sPRO0.812396/AP0.661122 exceed both adversarial checkpoints. Independent scientific confirmation is absent; trusted promotion_eligible=false."
+          },
+          "seeds": [
+            11203,
+            11239
+          ]
+        },
+        {
+          "baseline_arm_id": "clean",
+          "cells": [
+            {
+              "arm": "clean",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.78197459504007,
+                "dev_real/logical_au_spro_0_05_compatible": 0.8055490806494462,
+                "dev_real/logical_pixel_ap_pooled": 0.631844408270055,
+                "dev_real/normal_false_positives": 1,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6991827493360155
+              },
+              "run_id": "862047a0-dd8e-5002-8d63-f7915650a3c8",
+              "seed": 11411,
+              "training_seconds": 900.0046085370705
+            },
+            {
+              "arm": "clean",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.02153471857309,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7726110221336625,
+                "dev_real/logical_pixel_ap_pooled": 0.6333332087309803,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6377544358992117
+              },
+              "run_id": "8b82f64b-ddc7-57f2-a6b6-18620002b53d",
+              "seed": 11437,
+              "training_seconds": 900.0070143090561
+            },
+            {
+              "arm": "adversarial",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.775828655809164,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7991650726170215,
+                "dev_real/logical_pixel_ap_pooled": 0.642794882619803,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6724190128047731
+              },
+              "run_id": "d2847a80-b616-5f99-a393-064c71762613",
+              "seed": 11411,
+              "training_seconds": 900.00448585907
+            },
+            {
+              "arm": "adversarial",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.12476486340165,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7935649311769313,
+                "dev_real/logical_pixel_ap_pooled": 0.6748968600013416,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6752765497625071
+              },
+              "run_id": "6cf1da1f-23aa-56ae-ad12-171fc6de3cf5",
+              "seed": 11437,
+              "training_seconds": 900.0025428733788
+            },
+            {
+              "arm": "mixture",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.1505618467927,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7582453699821315,
+                "dev_real/logical_pixel_ap_pooled": 0.6560008126397967,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.649579551532502
+              },
+              "run_id": "0a3869d5-34d2-5647-af04-59539c1f7558",
+              "seed": 11411,
+              "training_seconds": 900.0009904811159
+            },
+            {
+              "arm": "mixture",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 52.338094729930155,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7364504774369499,
+                "dev_real/logical_pixel_ap_pooled": 0.6492051872741865,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6166417505836236
+              },
+              "run_id": "a6dd166b-cfa4-57e5-9c02-92d792def498",
+              "seed": 11437,
+              "training_seconds": 900.0065725701861
+            }
+          ],
+          "completion_criteria": [
+            "All six arm/seed cells complete the trusted elapsed target with required measurements, authentic trajectories and paired-control receipts.",
+            "Missing cells, failed diagnostics or interrupted training leave the comparison INCOMPLETE; completeness alone does not support the hypothesis.",
+            "Assess every preregistered logical, normal and structural criterion at both seeds; preserve failed criteria and partial effects together."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_clean_adversarial_joint_risk_mixture_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Overall preregistered mixture hypothesis rejected. COMPLETE_CONTROLLED records all six clean/adversarial/mixture \u00d7 11411/11437 cells, required diagnostics and verified 900-second loops; no job failures or missing cells. Results are LOCO custom-split development feedback \u2014 not official full-test results. In seed order, clean logical AU-sPRO/AP was 0.805549/0.631844 and 0.772611/0.633333; adversarial was 0.799165/0.642795 and 0.793565/0.674897; mixture was 0.758245/0.656001 and 0.736450/0.649205. Mixture-minus-clean AU-sPRO differences were \u22120.047304/\u22120.036161 (mean \u22120.041732, sample SD 0.007879), despite AP gains +0.024156/+0.015872 (mean +0.020014, SD 0.005858). Normal alarms changed 1\u21922 and 0\u21922 among 47; structural AU-sPRO declined \u22120.049603/\u22120.021113. Against adversarial, mixture AU-sPRO declined \u22120.040920/\u22120.057114, AP changed +0.013206/\u22120.025692, and structural AU-sPRO declined \u22120.022839/\u22120.058635. Thus neither seed meets joint acceptance. Mechanism partial finding: mixture reduced synthetic attack-excess BCE versus clean by \u22120.067019/\u22120.128178, with checkpoint-conditional source-bootstrap 95% intervals [\u22120.079888,\u22120.055850]/[\u22120.152885,\u22120.105666]. Mixture clean-BCE differences versus adversarial were \u22120.001622/+0.001853, with both intervals crossing zero. Robustness improvement therefore did not establish the proposed joint-risk advantage or real localization improvement. Retain active research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1 under the unchanged 60/20/10/10 policy; independent confirmation and deployment certification remain absent."
+          },
+          "seeds": [
+            11411,
+            11437
+          ]
+        },
+        {
+          "baseline_arm_id": "off",
+          "cells": [
+            {
+              "arm": "off",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 51.82928675785661,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7406608846930771,
+                "dev_real/logical_pixel_ap_pooled": 0.6297363003806818,
+                "dev_real/normal_false_positives": 6,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7082220106576606
+              },
+              "run_id": "f85bba91-f6dc-5b48-96bd-15636d733a16",
+              "seed": 11603,
+              "training_seconds": 900.0002667112276
+            },
+            {
+              "arm": "off",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 53.04064704105258,
+                "dev_real/logical_au_spro_0_05_compatible": 0.780441086118222,
+                "dev_real/logical_pixel_ap_pooled": 0.6377126406437009,
+                "dev_real/normal_false_positives": 9,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.7408568003513666
+              },
+              "run_id": "c598abdd-91d7-5537-bae6-2951a4995cfd",
+              "seed": 11621,
+              "training_seconds": 900.0028757136315
+            },
+            {
+              "arm": "additive",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 54.25648754462599,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7652746388067939,
+                "dev_real/logical_pixel_ap_pooled": 0.6433404337640095,
+                "dev_real/normal_false_positives": 6,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6976512328002378
+              },
+              "run_id": "48a69c53-dac9-52e7-8906-920373ec6d54",
+              "seed": 11603,
+              "training_seconds": 900.0009689042345
+            },
+            {
+              "arm": "additive",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 54.408434219658375,
+                "dev_real/logical_au_spro_0_05_compatible": 0.734522431841921,
+                "dev_real/logical_pixel_ap_pooled": 0.6312457186411355,
+                "dev_real/normal_false_positives": 7,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6361758616024358
+              },
+              "run_id": "c0899d0e-ad82-56e5-b301-d2137dce8384",
+              "seed": 11621,
+              "training_seconds": 900.0014241663739
+            },
+            {
+              "arm": "gated",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 55.21334744989872,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7055860866471467,
+                "dev_real/logical_pixel_ap_pooled": 0.5939126835008973,
+                "dev_real/normal_false_positives": 0,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6637797220578624
+              },
+              "run_id": "14824be6-f43e-5482-a10b-51dec564e8da",
+              "seed": 11603,
+              "training_seconds": 900.0034739598632
+            },
+            {
+              "arm": "gated",
+              "execution": "train",
+              "real_metrics": {
+                "dev_real/inference_e2e_ms_p95": 55.42455371469259,
+                "dev_real/logical_au_spro_0_05_compatible": 0.7819380462989197,
+                "dev_real/logical_pixel_ap_pooled": 0.640306673794073,
+                "dev_real/normal_false_positives": 2,
+                "dev_real/normal_images": 47,
+                "dev_real/structural_au_spro_0_05_compatible": 0.6906552855870949
+              },
+              "run_id": "baecb3cd-92c0-54f9-a3d2-02358a4142e6",
+              "seed": 11621,
+              "training_seconds": 900.0047592422925
+            }
+          ],
+          "completion_criteria": [
+            "All three arms at both seeds complete the trusted elapsed target, required diagnostics and trusted real-development feedback.",
+            "Verify identical initial tensors and initial selected functions, optimizer settings and common prepared-input prefixes for fresh arms; disclose terminal count differences.",
+            "Require finite aligned immutable maps, zero retained references and deployment max absolute error at most1e-5.",
+            "Missing cells, receipts or required measurements leave the comparison INCOMPLETE; complete execution alone does not support the hypothesis."
+          ],
+          "paired_controls": "VERIFIED",
+          "plan_id": "dense_local_multiplicative_filter_gate_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Overall localization hypothesis rejected; useful false-alarm and synthetic-loss effects remain. COMPLETE_CONTROLLED covers all six off/additive/gated \u00d7 11603/11621 cells, required measurements and approximately 900-second genuine training loops, with no job failures. Results are LOCO custom-split development feedback \u2014 not official full-test results. In seed order, off logical AU-sPRO/AP was 0.740661/0.629736 and 0.780441/0.637713; additive was 0.765275/0.643340 and 0.734522/0.631246; gated was 0.705586/0.593913 and 0.781938/0.640307. Gated-minus-off AU-sPRO differences were \u22120.035075/+0.001497 (mean \u22120.016789, sample SD 0.025860); AP differences were \u22120.035824/+0.002594 (mean \u22120.016615, SD 0.027165). Gated also failed to exceed additive on both logical endpoints at both seeds. Normal alarms improved from 6/9 to 0/2 among 47, but structural AU-sPRO fell by 0.044442/0.050202. Thus neither seed meets the predeclared joint localization/structural criteria. Additive-minus-off mean AU-sPRO was \u22120.010652 and AP +0.003569, with opposite signs across seeds. Mechanism partial finding: gated synthetic visible-target BCE improved at both seeds by 0.000521/0.003902; this did not transfer into repeatable logical localization gains. Research selection: retain incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1 under the unchanged 60/20/10/10 policy; all six checkpoints have lower logical AU-sPRO and AP than its 0.812396/0.661122. Independent scientific confirmation is absent and trusted promotion_eligible is false."
+          },
+          "seeds": [
+            11603,
+            11621
+          ]
+        },
+        {
+          "baseline_arm_id": "incumbent",
+          "cells": [],
+          "completion_criteria": [
+            "Both declared jobs and every required measurement complete; challenger reaches the full trusted elapsed-loop target.",
+            "Export authentic challenger trajectory and checkpoint provenance; keep historical seed4211 distinct from pairing index11713.",
+            "Report acceptance separately from execution completeness; missing work remains INCOMPLETE."
+          ],
+          "paired_controls": "NOT_MEASURED",
+          "plan_id": "dense_learned_relative_attention_screen_v1_plan",
+          "review": {
+            "hypothesis_outcome": "unassessed",
+            "objective_measured_results": "INCOMPLETE: 0/2 declared jobs recorded. Both incumbent/pairing-index11713 and attention/seed11713 are MISSING. Admission stopped with CandidateValidationError for insufficient remaining research time; this is a budget/admission failure, not a measured negative attention result. Mechanism effect, logical localization effect and joint acceptance are unassessed. No challenger checkpoint, training counts, trajectory, audit, synthetic measurements, real feedback or efficiency measurements exist. Retain research incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1 under the unchanged 60/20/10/10 ranking; scientific confirmation and promotion remain unavailable. Its historical single-seed results are logical AU-sPRO 0.812396, pooled pixel AP 0.661122, structural AU-sPRO 0.691894, 1/47 normal alarms, CPU end-to-end p95 51.742 ms and RSS 381.242 MiB. These are LOCO custom-split development feedback \u2014 not official full-test results."
+          },
+          "seeds": [
+            11713
+          ]
+        },
+        {
+          "baseline_arm_id": "incumbent",
+          "cells": [
+            {
+              "arm": "incumbent",
+              "execution": "frozen",
+              "real_metrics": {},
+              "run_id": "07cabae9-a660-5e7e-b978-02d57344a0c3",
+              "seed": 4211,
+              "training_seconds": 0.0
+            }
+          ],
+          "completion_criteria": [
+            "Exact frozen source, configuration and checkpoint hashes verified; no weight reinitialization.",
+            "Both internal diagnostic routes evaluated on all 36 independent assessment sources with disjoint 18-source calibration inputs.",
+            "All declared scalar metrics and source-level paired records exported; functional error<=1e-5 and tensor identity verified.",
+            "Report support, rejection or inconclusive separately from execution completeness; interrupted work remains INCOMPLETE."
+          ],
+          "paired_controls": "NOT_APPLICABLE",
+          "plan_id": "dense_frozen_negative_feature_evidence_audit_v1_plan",
+          "review": {
+            "hypothesis_outcome": "rejected",
+            "objective_measured_results": "Execution: COMPLETE_EXPLORATORY, 1/1 frozen job completed, seed4211, all seven required measurements present, no recorded missing requirements or job error. Current training exposure and optimizer updates are both zero. The exact incumbent checkpoint was reused; functional error is 0 and tensor identity verified. Mechanism effect: removing negative-weight final-feature contributions with the intercept unchanged worsened synthetic source-mean full-footprint AP by 0.327806 (positive-only minus signed; 95% source-bootstrap interval [-0.369799,-0.285622]), increased exterior score mass by 0.718373, and added 36/36 intact-normal alarms at the frozen threshold. All 36 exported source AP differences are negative. This rejects the preregistered claim of at least +0.02 AP with no additional alarms. Logical localization effect: unmeasured by this audit; real-development feedback was disabled. Overall acceptance: failed scientific hypothesis despite complete execution. Research selection: retain incumbent 228f30e1-7544-51cc-a124-6ecb08a17cb1 under the unchanged 60/20/10/10 policy. Its historical logical AU-sPRO/AP are 0.812396/0.661122, with 1/47 normal alarms: LOCO custom-split development feedback \u2014 not official full-test results. Independent scientific confirmation: absent; trusted promotion_eligible=false."
+          },
+          "seeds": [
+            4211
+          ]
+        },
+        {
+          "baseline_arm_id": "incumbent",
+          "cells": [],
+          "completion_criteria": [
+            "Complete the single frozen job with all declared measurements and 36 unique source records.",
+            "Require tensor_identity_verified=1 and original functional maximum absolute error <=0.000001; otherwise mark INCOMPLETE.",
+            "Record support, rejection or inconclusive preservation separately from execution completeness; preserve every failed scientific criterion.",
+            "Stop at the original research deadline; never truncate a scientific matrix and label it complete."
+          ],
+          "paired_controls": "NOT_APPLICABLE",
+          "plan_id": "dense_frozen_hidden_spatial_bandwidth_v1_plan",
+          "review": {},
+          "seeds": [
+            4211
+          ]
+        }
+      ],
+      "review_after_all_training": 14,
+      "training_runs": 72
+    }
+  ],
+  "source": "read-only checkpointed SQLite; uncheckpointed WAL changes excluded"
+}

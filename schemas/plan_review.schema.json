@@ -47,7 +47,8 @@
       "enum": [
         "INCOMPLETE",
         "COMPLETE_EXPLORATORY",
-        "COMPLETE_CONTROLLED"
+        "COMPLETE_CONTROLLED",
+        "ADAPTIVELY_STOPPED"
       ]
     },
     "hypothesis_outcome": {

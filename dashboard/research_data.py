@@ -53,6 +53,7 @@ def comparison_records(campaign_id):
         record['runs']=[r for r in runs if r['config'].get('plan_id')==pid]
         result=record['result'];statuses={r['status'] for r in record['runs']}
         if result and result.get('status')=='INCOMPLETE':status='Incomplete'
+        elif result and result.get('status')=='ADAPTIVELY_STOPPED':status='Stopped early'
         elif record['review']:status='Reviewed'
         elif result and result.get('status','').startswith('COMPLETE'):status='Awaiting critique'
         elif 'RUNNING' in statuses:status='Running'
@@ -76,6 +77,7 @@ def campaign_stats(campaign, runs, comparisons):
             'failed':sum(r['status'] in {'FAILED','OOM','TIMED_OUT'} for r in runs),
             'complete':sum(bool(c['result']) and c['result'].get('status','').startswith('COMPLETE') for c in comparisons),
             'incomplete':sum(bool(c['result']) and c['result'].get('status')=='INCOMPLETE' for c in comparisons),
+            'stopped':sum(bool(c['result']) and c['result'].get('status')=='ADAPTIVELY_STOPPED' for c in comparisons),
             'elapsed':elapsed,'remaining':max(0,hours*3600-elapsed)}
 
 

@@ -132,7 +132,10 @@ def remaining_plan_work(store, config):
             effective=json.loads(r['config_json'])
             if effective.get('plan_sha256')==config.get('plan_sha256'):
                 done[(effective['plan_arm'],effective.get('plan_pair_seed',effective['seed']))]=r['status']
-    remaining=[a for a in plan['arms'] for seed in plan['seeds'] if done.get((a['arm_id'],seed)) not in {'COMPLETED','REVIEWED','PROMOTED','REJECTED'}]
+    from orchestrator.adaptive_experiments import authorized_seeds
+    from orchestrator.campaign_state import CampaignState
+    seeds=authorized_seeds(CampaignState(store),config['campaign_id'],plan)
+    remaining=[a for a in plan['arms'] for seed in seeds if done.get((a['arm_id'],seed)) not in {'COMPLETED','REVIEWED','PROMOTED','REJECTED'}]
     return dict(jobs=len(remaining),newly_trained=sum(a['execution']=='train' for a in remaining))
 
 

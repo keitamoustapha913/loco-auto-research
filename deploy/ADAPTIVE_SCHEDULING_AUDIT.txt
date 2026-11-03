@@ -1,0 +1,298 @@
+Adaptive seed scheduling and verified baseline reuse
+Maintenance audit, 2026-11-03
+
+A. Existing scheduling behavior
+
+Source of truth: read-only authoritative controller SQLite, campaigns
+bc20aa92-089f-447a-a35f-285bef653f10 and
+e2a5e367-d5df-4878-a9df-3d59cbbebf5a. The audit uses immutable SQLite reads:
+uncheckpointed WAL changes are excluded. Both recorded campaigns are terminal.
+The checked-in aggregate snapshot is reproducible using:
+
+  .venv/bin/python -m scripts.audit_seed_scheduling SNAPSHOT.sqlite \
+    bc20aa92-089f-447a-a35f-285bef653f10 \
+    e2a5e367-d5df-4878-a9df-3d59cbbebf5a
+
+No development cases, images, masks, private manifests or final-holdout material
+are read by this audit. All real endpoints are LOCO custom-split development
+feedback -- not official full-test results.
+
+The original lifecycle was:
+
+1. controller.add_research_proposals decodes the Researcher's wire plan;
+   _validate_research_proposals and planning_contract.admit_plan validate it.
+2. autonomy.run_cycle selects the priority-ranked hypothesis and register_plan
+   appends the immutable plan and its hash to campaign_events.
+3. prepare_plan_candidate invokes the existing Implementer and pins its snapshot.
+4. experiment_plan.cells constructs the full Cartesian matrix in arm-major
+   order: every baseline seed, then every seed for the next arm, and so on.
+5. execute_plan admits projected matrix cost, pins source/protocol/data hashes,
+   and submits one job at a time through controller.queue_candidate. StateStore
+   atomically enforces admission and campaign ownership; the guarded GPU queue
+   and experiment_runner execute the existing full elapsed-loop contract.
+6. Each successful job receives trusted evaluate_run feedback immediately.
+   This feedback did NOT trigger a scientific continuation decision.
+7. Only after the matrix ended did record_result publish comparison coverage
+   and review_plan invoke the Critic. NEXT_DECISION guided a later hypothesis.
+8. Review updates scientific memory and model_registry.consider_comparison;
+   individual retained checkpoints are ranked separately from confirmation.
+9. Recovery resumes stable cell IDs and published results. Recorded attempts
+   are not independently retrained; incomplete work remains incomplete.
+
+The limitation was scientific scheduling, not simultaneous queueing of all jobs:
+the loop submitted sequentially, but committed to its matrix without reviewing
+the first controlled group. Admission could also reject a large optional matrix
+even when its initial screen would fit.
+
+Already-supported termination: job-failure policy/max_failed_jobs, permissions,
+deadline, disk/GPU/call ceilings, cancellation, and immutable-source violations.
+None was a scientific futility or information-gain review between seed groups.
+
+Already-supported reuse: explicit frozen baseline_by_seed references or a
+source_arm_id dependency, authenticated Git/checkpoint/configuration hashes,
+and exact trusted feedback caching. These were not automatic substitutions for
+a newly requested training control. Historical references were not automatically
+matched causal controls. Frozen baseline timing files also caused NOT_MEASURED
+when pair verification expected new-learning receipts in an inference-only job.
+
+Observed campaign counts:
+
+Campaign prefix    Training loops   Frozen jobs   Complete multi-seed studies
+bc20aa92           73               2             17
+e2a5e367           72               5             14
+Total              145              7             31
+
+In 31/31 completed multi-seed studies the first Critic review followed every
+training job in that study. The latest campaign had 17 registered plans; the
+older one had 20. Single-seed/frozen/incomplete plans are not counted as completed
+multi-seed studies.
+
+B. Quantified opportunity, not retroactive waste attribution
+
+Confirmed scientifically unnecessary historical training: zero established.
+No adaptive stopping framework was preregistered in these historical studies;
+a final failed hypothesis does not prove every later seed was unnecessary.
+
+If only the first complete seed group had executed in each multi-seed study,
+36 later training loops in bc20aa92 and 37 in e2a5e367 would have been optional:
+73 loops, or 18.25 elapsed training-loop/GPU-slot hours. This is a screening
+upper bound, not a defensible savings forecast. Extra reviews cost time too.
+
+The explicit eight-scenario CPU endpoint replay illustrates 13 omitted loops
+(3.25 elapsed-loop hours): three each for coordinate-aligned foreign copies,
+cross-region correspondence and native-detail resolution; two each for
+disconnected masks and exterior counterfactual consistency. Adversarial and
+both mean-four scenarios continue. These are transparent scripted scientific
+choices exercising production scheduling, not measured live-agent judgments
+or proof that these historical loops were waste. Arm reordering is necessary:
+under old arm-major execution, later baseline seeds were already sunk before
+the first challenger/control pair could be assessed.
+
+The audit found zero prior exact full training-configuration/source duplicates
+across the audited sequence after excluding execution bookkeeping. Different
+seeds, source files, objectives and prepared routes commonly justified fresh
+controls. This establishes no historical baseline-retraining savings; no semantic
+source equivalence or missing artifact availability is invented. Seven frozen
+jobs already reused checkpoints; they were not seven new training runs.
+
+C. Adaptive implementation
+
+Newly proposed multi-seed exploratory training comparisons must declare an
+adaptive_continuation framework. It specifies initial_seed_count, minimum
+evidence, sufficiently negative evidence, promising/informative effects,
+uncertainties worth resolving, and safeguards. Ordered plan seeds bound maximum
+scope; there is no new operator-facing campaign configuration.
+
+All arms, including necessary shortcut controls, execute for the minimum initial
+seeds. The initial group can contain more than one seed or more than two arms.
+Both real logical endpoints, normal counts/sample size, structural localization,
+CPU latency, and measured paired-control requirements must be declared.
+
+After a complete group, the existing budgeted Critic receives the immutable plan,
+all measured prefix evidence, current source/training diagnostics and whole-history
+research memory. It cites a specific predeclared criterion and returns:
+
+CONTINUE: explicitly authorize exactly the next ordered complete seed group.
+STOP_UNPROMISING: close optional work; requires verified training controls.
+INCONCLUSIVE: explicitly choose whether information gain warrants the next group;
+              false closes the branch without asserting a scientific negative.
+
+No universal score threshold or incumbent-beating gate is added. A negative or
+mechanism-isolating experiment can continue for explicitly justified information
+gain. Missing matching receipts cannot be certified as valid negative evidence.
+Incomplete required measurements do not authorize optional work.
+
+EXPERIMENT_CONTINUATION stores the plan hash, evaluated seed prefix, evidence
+hash, criterion, reason, information/cost rationale and actual scheduling choice.
+Both execute_plan and queue_candidate enforce authorized seed groups. Researcher
+admission, execute_plan admission and queued throughput admission use authorized
+scope rather than automatically reserving optional seeds. Original deadlines,
+actual call counters and training targets are unchanged. Each extra Critic call
+uses the existing role, budgets, timeout/correction paths and cancellation.
+
+STOP publishes ADAPTIVELY_STOPPED with every CANCELLED_UNSTARTED cell and reason.
+No phantom training row is created for an unadmitted cell. All completed metrics
+remain. Even a fully executed adaptive study is explicitly exploratory and barred
+from automatic scientific confirmation. Its stopping/selection process is retained
+in the result and scientific memory. Fixed-sample confirmation stays separate.
+
+The ordinary final critique still closes the study and the next autonomy cycle
+can select a different hypothesis through the existing priority-ranked planner.
+No additional agent, background service, bandit or new ranking system is added.
+
+D. Baseline reuse
+
+baseline_reuse=fresh_required preserves new training. verified_equivalent allows
+the baseline arm to use an available retained training checkpoint only after:
+
+- Exact whole-file model source and complete scientific configuration match.
+  Unknown future settings fail closed; equality is not inferred from names.
+- Dataset, training manifest fingerprint, ordered good-data pin and actual seed
+  match, along with architecture, initialization specification, optimizer/schedule,
+  objective, augmentation/sampling, preprocessing/calibration and loop target.
+- Trusted source/protocol hash maps match. This deliberately rejects reuse across
+  an unverified implementation change, including this maintenance revision.
+- Retained archive hashes, committed source, checkpoint bytes, checkpoint metadata
+  and configuration hashes authenticate the same original run.
+- Completed-learning receipt binds the configuration, source, good manifest,
+  timing, actual optimizer steps/exposures and checkpoint hashes. Original
+  elapsed-loop timing/count metrics agree with the authenticated receipt.
+- Required initial-state/optimizer/prepared-input receipts exist and authenticate.
+  Pair verification then compares the original baseline stream with the newly
+  measured challenger stream; equal labels are insufficient.
+
+Only execution bookkeeping and post-training diagnostics are excluded from
+configuration equality; paired-control requirements themselves must match.
+Source-level semantic equivalence is intentionally not attempted.
+
+A successful match runs through the existing frozen runner, which verifies/copies
+the original bytes and performs the required frozen diagnostics. Its source and
+training links are stored in BASELINE_REUSED and the new job configuration; the
+comparison reports inherited original training counts and zero NEW updates and
+exposures. Original rows, results and selections are not rewritten. Shared control
+verification follows authenticated original training receipts rather than looking
+for nonexistent new-learning timing in a frozen job.
+
+The existing trusted evaluation cache is unchanged. It reuses feedback only for
+an exact identity covering development manifest/cohort, scorer and inference
+implementation hashes, source, checkpoint/metadata, training manifest, inference
+configuration, preprocessing, normal-only threshold, device and CPU workers.
+Cache bytes/maps must authenticate. Otherwise the existing authorized frozen
+evaluation path runs; it does not retrain. Feedback records retain original
+evaluation links, and comparison cells expose evaluation references explicitly.
+
+CPU integration verifies successful exact retained reuse and fresh fallback for
+different objectives/source/duration/data, missing training/input receipts,
+retired checkpoints and a fresh-required design. No audited historical checkpoint
+is retroactively declared equivalent or actually reused by this maintenance task.
+
+E. Scientific safeguards
+
+Plan publication remains immutable; revisions require the existing explicit
+follow-up/new identity workflow, preserving the parent. Seeds cannot be reordered,
+expanded or resampled by continuation. All negative results remain visible.
+Stopping selects exploratory evidence and is disclosed as such; no unbiased
+fixed-sample or confirmed-negative interpretation is authorized.
+
+Each newly admitted model still completes the authentic full 900-second loop.
+No training-phase, optimizer accounting, benchmark, scorer, dataset partition or
+holdout policy is modified. Matching covers actual common prefixes; unequal
+terminal update/exposure counts remain reported confounds.
+
+The 60/20/10/10 research-selection weights are unchanged. Passing continuation
+does not promote a model. Individual checkpoint retention still follows the
+existing policy, independently of method confirmation. Rolling-nine retention
+continues to exclude frozen re-evaluations from independently trained slots;
+an adaptively closed plan no longer pins its canceled optional scope as active.
+Streamlit labels it Stopped early, distinguishes its count from fully complete
+studies, and exposes the full cancellation/decision record. MLflow comparison
+artifacts and SQLite history use the existing tracking paths.
+
+Registry inspection confirmed run 228f30e1-7544-51cc-a124-6ecb08a17cb1, ordinary BCE
+seed 4211, remains the exploratory incumbent in its compatible cohort. A separate
+legacy cohort also retains its own incumbent; those cohorts are not pooled.
+No registry setting, campaign setting, live result or historical selection was
+changed during this task.
+
+F. Historical endpoint replay
+
+The checked-in fixture contains aggregate endpoints, original criteria/conclusions,
+cell identities and recorded control status from both campaigns. CPU-generated
+receipts test scheduling integrity; they are NOT claims of recovered original
+training streams or artifact equivalence. No model, raw case or agent is replayed.
+
+Latest campaign:
+- Adversarial: CONTINUE; matched logical gains warrant investigating normal and
+  structural trade-offs even below the incumbent. Final historical rejection
+  under joint safeguards remains unchanged.
+- Coordinate-aligned foreign copies: STOP_UNPROMISING after the valid full
+  three-arm first-seed group; large joint losses, not an incumbent deficit.
+- Cross-region correspondence: STOP_UNPROMISING; learned auxiliary correspondence
+  did not transfer to real localization. Task learning is not anomaly success.
+- Mean-four replication: INCONCLUSIVE with explicit continuation to investigate
+  seed variability; all original ordered seeds execute, including the poor seed.
+- Native detail: STOP_UNPROMISING; negative localization and higher cost do not
+  justify equivalent additional runs without a new mechanism explanation.
+
+Previous campaign:
+- Disconnected support: STOP_UNPROMISING for joint localization deterioration.
+- Packed mean-four: CONTINUE for large matched gains despite alarm trade-offs;
+  the poor individual operating point is not a universal continuation gate.
+- Exterior counterfactual consistency: STOP_UNPROMISING for large joint losses.
+
+G. Verification
+
+See the final verification result appended below. Production-controller tests
+cover initial group ordering, negative stops, promising below-incumbent effects,
+both inconclusive choices, multi-arm/multi-seed minimum evidence, immutable rules,
+false-confirmation rejection, exact/failing baseline reuse, original row integrity,
+durable decision recovery, feedback-gap recovery without retraining, optional-seed
+queue rejection, original agent budget accounting/exhaustion, reporting/retention,
+and transition to another hypothesis. Existing cache, 900-second contract, budget,
+registry, retention, MLflow and dashboard regression suites are included.
+
+H. Remaining limits
+
+- No research campaign, GPU training, live agent call, real-development evaluation,
+  deployment, push or change to live settings was authorized or performed.
+- Live Codex application of prose criteria and the quality of its information/cost
+  judgments require a separately authorized campaign. Scripted replay proves the
+  execution boundary, not live scientific judgment or achieved GPU savings.
+- Exact reuse is intentionally conservative. Source edits, missing archives or
+  insufficient receipts force fresh controls; semantic equivalence is unproved.
+- Fixed elapsed-time controls still have different terminal update counts.
+- Admission retains conservative historical preparation/evaluation/review estimates;
+  actual extra continuation-review overhead has not been measured live. Reviews
+  consume the same original deadline/call allowances and may reduce net savings.
+- SQLite snapshot evidence excludes uncheckpointed WAL changes. The re-export
+  matched the checked-in aggregate fixture byte-for-byte after implementation.
+- Bubblewrap/user-namespace integration skips are disclosed; no permission or
+  dependency gate was bypassed to run them.
+
+Final offline verification
+
+  .venv/bin/python -m pytest -ra
+  822 passed, 21 skipped in 61.71 seconds.
+
+The new adaptive production-path module contributes 32 passing cases, including
+eight aggregate historical endpoint replays. All 21 skips are pre-existing
+Bubblewrap/user-namespace integration gates:
+
+  test_ablation_protocol: 1, Linux user namespaces
+  test_autonomy: 1, Linux user namespaces
+  test_checkpoint_loading_recovery: 9, explicit CPU Bubblewrap integration
+  test_controller_failure_ownership: 2, CPU Bubblewrap integration
+  test_plan_runner: 1, Linux user namespaces
+  test_prepared_categorical_comparison: 1, explicit no-GPU Bubblewrap fixture
+  test_sandbox: 1, operator-authorized user namespaces
+  test_scientific_productivity: 1, Linux user namespaces, CPU only
+  test_training_phase: 4, explicit Bubblewrap checks
+
+  git diff --check: passed
+  python -m compileall on orchestrator/dashboard/audit script: passed
+  Aggregate audit re-export versus checked-in fixture: byte-for-byte identical.
+
+Initial focused runs exposed fixture/schema transport and reporting coverage
+issues; these were corrected before the final complete regression above.
+No skipped test is reported as passed. Actual GPU savings, live agent judgment,
+and the skipped isolation integrations remain unverified.
