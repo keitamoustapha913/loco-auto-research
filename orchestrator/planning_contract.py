@@ -300,6 +300,9 @@ def planning_instructions(capabilities=(), *, time_only=True):
 def constrain_output_schema(schema, capabilities=(), *, time_only=True, target_training=True, loop_training=True,
                             research_request=False):
     """Generate wire constraints from the same rules used by admission."""
+    if research_request and 'proposals' in schema.get('properties',{}):
+        from orchestrator.research_ideation import augment_proposal_schema
+        schema=augment_proposal_schema(schema)
     result=copy.deepcopy(schema)
     if research_request and 'proposals' in result.get('properties',{}):
         # A request is research intent, never a shell command or an executable

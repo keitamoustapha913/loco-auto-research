@@ -235,7 +235,10 @@ def _validate_research_proposals(store, proposals, count, require_gpu_pilot, cam
     prior = [json.loads(row['proposal_json']) for row in list_proposals(store)]
     def signature(item):
         return ' '.join((item.get('claim', '') + ' ' + item.get('controlled_change', '')).lower().split())
+    from orchestrator.research_ideation import validate_assessment
+    known_ids={p['hypothesis_id'] for p in prior+proposals}
     for proposal in proposals:
+        candidate_check(validate_assessment,proposal,known_ids)
         followup = proposal.get('followup_of', '')
         followup_kind = proposal.get('followup_kind', 'new')
         if followup_kind != 'new' and not any(p['hypothesis_id']==followup for p in prior):
@@ -359,9 +362,9 @@ def _with_agent_correction(store, campaign, role, request, validate, *,
 def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=False,
                            require_gpu_pilot=False):
     schema = REPO / "schemas" / "proposals.schema.json"
-    previous = [json.loads(row['proposal_json']) for row in list_proposals(store)[:50]]
+    previous = [json.loads(row['proposal_json']) for row in list_proposals(store)]
     instruction = prompt + '\nPreviously recorded hypotheses (do not repeat IDs or mechanisms): ' + json.dumps([
-        {key: p.get(key, '') for key in ('hypothesis_id', 'claim', 'controlled_change')} for p in previous])
+        {key: p.get(key, '') for key in ('hypothesis_id', 'claim', 'controlled_change', 'idea_assessment')} for p in previous])
     instruction += (' Return distinct mechanisms; renaming the same idea is insufficient. '
                     'Use unique hypothesis IDs and valid priority ranks. Different architecture families are not required; '
                     'distinct training changes, analysis-driven improvements and honest replications are valid. '
@@ -369,6 +372,8 @@ def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=
                     'Choose whether to improve, investigate, replicate, ablate or explore a fundamentally different method. '
                     'Cite internal run/plan/commit evidence when it motivates a proposal; external papers are optional. ')
     if personal_mode:
+        from orchestrator.research_ideation import PROPOSAL_GUIDANCE
+        instruction += '\nLocal mechanism and exploration assessment: '+PROPOSAL_GUIDANCE
         instruction += (' The generated batch schema has literature_request. Normally return literature_request="" '
                         'and complete executable proposals grounded in internal evidence. If an external knowledge gap '
                         'requires the Literature Scout, return that precise question in literature_request and proposals=[]. '
@@ -470,13 +475,16 @@ def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=
                     raise CandidateValidationError('complete comparison including frozen evaluation and critique cannot fit remaining research duration')
         return output['proposals']
     _, proposals, _ = _with_agent_correction(store, campaign, 'researcher', request, validate)
+    from orchestrator.research_ideation import mechanism_comparisons
     for proposal in proposals:
         store.add_proposal(proposal)
         with store.connect() as con:
             con.execute('INSERT INTO events(run_id,time,kind,payload_json) VALUES(NULL,?,?,?)',
                         (__import__('time').time(), 'HYPOTHESIS_RANKING', json.dumps({
                             'hypothesis_id': proposal['hypothesis_id'], 'priority_rank': proposal['priority_rank'],
-                            'priority_rationale': proposal['priority_rationale']})))
+                            'priority_rationale': proposal['priority_rationale'],
+                            'idea_assessment': proposal.get('idea_assessment'),
+                            'mechanism_comparison': mechanism_comparisons(proposal,previous+proposals)})))
     return proposals
 
 

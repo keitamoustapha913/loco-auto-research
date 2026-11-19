@@ -1196,6 +1196,11 @@ def review_plan(store, campaigns, campaign_id, plan, result, *, evidence_campaig
     from orchestrator import controller
     from orchestrator.mlflow_tracker import enqueue_run_tracking
     origin=evidence_campaign_id or campaign_id
+    with store.connect() as con:
+        proposal_row=con.execute('SELECT proposal_json FROM hypotheses WHERE hypothesis_id=?',
+                                 (plan['hypothesis_id'],)).fetchone()
+    original_proposal=json.loads(proposal_row['proposal_json']) if proposal_row else None
+    alignment_required=bool(original_proposal and 'idea_assessment' in original_proposal)
     if result['status']!='INCOMPLETE':
         rows,availability=reconstruct_review(store,campaigns,origin,plan,result)
     else:
@@ -1212,18 +1217,35 @@ def review_plan(store, campaigns, campaign_id, plan, result, *, evidence_campaig
               'ADAPTIVELY_STOPPED preserves canceled optional seeds and the predeclared selection process; it is not full multi-seed confirmation. '
               'Exploratory screening does not establish causality. Include exact comparison_status and plan_id. '
               'Separate single-seed results, paired differences and uncertainty; never invent missing diagnostics. '
-              + json.dumps({'plan':plan,'completion':result,'runs':rows,'checkpoint_availability':availability}))
+              + json.dumps({'original_proposal':original_proposal,'plan':plan,'completion':result,'runs':rows,'checkpoint_availability':availability}))
     from orchestrator.model_registry import DECISION_GUIDANCE
     prompt += ('\nDecision-driven critique: '+DECISION_GUIDANCE+
         ' Use suggested_falsification to state outcome-to-action branches and when to stop diagnosis, '
         'not automatically another diagnostic. Explain whether the finding now supports implementing a change, '
         'confirmation, redirection, or a genuinely decision-changing further investigation. '
         'Report unresolved required analysis separately even when scalar execution coverage is complete.')
+    if alignment_required:
+        from orchestrator.research_ideation import ALIGNMENT_GUIDANCE
+        prompt += '\nOriginal-question execution audit: '+ALIGNMENT_GUIDANCE
     def request(feedback, attempt):
-        return controller._budgeted_invoke_once(store, 'critic', controller.REPO, REPO/'schemas/plan_review.schema.json',
-            prompt+feedback, campaign=(campaigns,campaign_id), timeout=180, personal_mode=True)
+        schema=REPO/'schemas/plan_review.schema.json'
+        if alignment_required:
+            import tempfile
+            from orchestrator.research_ideation import augment_review_schema
+            with tempfile.TemporaryDirectory(prefix='loco-ideation-review-') as folder:
+                generated=Path(folder)/'schema.json'
+                generated.write_text(json.dumps(augment_review_schema(json.loads(schema.read_text()))))
+                return controller._budgeted_invoke_once(store, 'critic', controller.REPO, generated,
+                    prompt+feedback, campaign=(campaigns,campaign_id), timeout=180, personal_mode=True,
+                    evidence_run_ids=[row['run_id'] for row in rows])
+        return controller._budgeted_invoke_once(store, 'critic', controller.REPO, schema,
+            prompt+feedback, campaign=(campaigns,campaign_id), timeout=180, personal_mode=True,
+                    evidence_run_ids=[row['run_id'] for row in rows])
     def check(response):
         review = response['response']
+        if alignment_required:
+            from orchestrator.research_ideation import validate_alignment
+            controller.candidate_check(validate_alignment,review)
         if review['plan_id'] != plan['plan_id'] or review['comparison_status'] != result['status']:
             raise controller.CandidateValidationError('critic comparison identity/status contradicts measured completion')
         if ((result['status'] in {'INCOMPLETE','ADAPTIVELY_STOPPED'} and (review['hypothesis_outcome']=='supported' or review['recommended_next_action']=='promote_for_review')) or

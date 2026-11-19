@@ -607,6 +607,7 @@ def research_decisions(store):
               'question':proposal.get('research_question',hid),'claim':proposal.get('claim',''),
               'execution_status':result.get('status','UNFINISHED'),'hypothesis_outcome':review.get('hypothesis_outcome','NOT_REVIEWED'),
               'finding':review.get('objective_measured_results',''),'remaining_concerns':review.get('critic_concerns',[]),
+              'execution_alignment':review.get('execution_alignment'),
               'adaptive_continuation':result.get('adaptive_continuation'),
               'suggested_next_investigation':review.get('suggested_falsification',''),
               'frozen_only':frozen,'checkpoint_hashes':sorted(hashes),'recorded_job_seconds':wall,
@@ -645,7 +646,8 @@ def scientific_memory(store):
         reviews=[dict(r) for r in con.execute("SELECT run_id,payload_json FROM events WHERE kind IN ('CRITIC_REVIEW','SCIENTIFIC_COMPARISON') ORDER BY id")]
         failures=[dict(r) for r in con.execute("SELECT run_id,hypothesis_id,error,status FROM runs WHERE status IN ('FAILED','OOM','TIMED_OUT','INTERRUPTED','INVALID')")]
     result['hypothesis_index']=[{'hypothesis_id':r['hypothesis_id'],'status':r['status'],
-        'question':json.loads(r['proposal_json']).get('research_question',json.loads(r['proposal_json']).get('title',''))} for r in proposals]
+        'question':json.loads(r['proposal_json']).get('research_question',json.loads(r['proposal_json']).get('title','')),
+        'idea_assessment':json.loads(r['proposal_json']).get('idea_assessment')} for r in proposals]
     result['failures']=failures
     # Collapse identical per-run comparison/critique records without dropping
     # earlier ideas. Detailed immutable evidence remains in the ledger snapshots.
@@ -658,7 +660,7 @@ def scientific_memory(store):
                 ('plan_id','hypothesis_id','status','problems','hypothesis_outcome','objective_measured_results',
                  'critic_concerns','suggested_falsification','recommended_next_action','paired_seed_differences',
                  'paired_image_intervals','paired_training_seed_summary','comparison_controls',
-                 'normal_false_positive_uncertainty') if k in payload}}
+                 'normal_false_positive_uncertainty','execution_alignment') if k in payload}}
         history[identity]['run_ids'].append(row['run_id'])
     result['evidence_history']=list(history.values())
     result['research_decisions']=research_decisions(store)

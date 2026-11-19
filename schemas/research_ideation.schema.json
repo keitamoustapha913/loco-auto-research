@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "idea_assessment": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "schema_version": {"type": "string", "const": "local-ideation-v1"},
+        "mechanism": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "representation": {"type": "string", "minLength": 1},
+            "learning_objective": {"type": "string", "minLength": 1},
+            "context": {"type": "string", "minLength": 1},
+            "anomaly_scoring": {"type": "string", "minLength": 1},
+            "localization": {"type": "string", "minLength": 1}
+          },
+          "required": ["representation", "learning_objective", "context", "anomaly_scoring", "localization"]
+        },
+        "scientific_plausibility": {"type": "string", "minLength": 1},
+        "exploration_value": {"type": "string", "minLength": 1},
+        "nearest_prior_work": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "hypothesis_id": {"type": "string", "minLength": 1},
+              "relationship": {"type": "string", "enum": ["same_mechanism", "distinct_question", "distinct_mechanism", "uncertain"]},
+              "distinction": {"type": "string", "minLength": 1}
+            },
+            "required": ["hypothesis_id", "relationship", "distinction"]
+          }
+        }
+      },
+      "required": ["schema_version", "mechanism", "scientific_plausibility", "exploration_value", "nearest_prior_work"]
+    },
+    "execution_alignment": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "status": {"type": "string", "enum": ["aligned", "justified_change", "drifted", "insufficient_evidence"]},
+        "intended_mechanism": {"type": "string", "minLength": 1},
+        "implemented_mechanism": {"type": "string", "minLength": 1},
+        "evidence_references": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "deviations": {"type": "string", "minLength": 1},
+        "impact_on_research_question": {"type": "string", "minLength": 1}
+      },
+      "required": ["status", "intended_mechanism", "implemented_mechanism", "evidence_references", "deviations", "impact_on_research_question"]
+    }
+  }
+}

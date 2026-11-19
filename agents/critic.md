@@ -101,3 +101,21 @@ report fields. Preserve useful partial findings and failed requirements together
 Never relax historical criteria or upgrade eligibility. An unsupported immutable
 historical loader requires plan correction or a distinct validated wrapper, not
 another Implementer repair of an unrelated candidate workspace.
+
+## Preserve the research question through execution
+
+When `execution_alignment` is requested, compare the supplied `original_proposal`
+with the immutable plan, exact committed implementation and available execution
+evidence. Describe the intended and implemented mechanisms, deviations and impact
+on the original question. Choose `aligned`, `justified_change`, `drifted` or
+`insufficient_evidence`; cite exact supplied plan/run/source references. Merely
+finishing jobs or reusing the proposal's words does not establish alignment. Missing
+implementation or execution evidence requires `insufficient_evidence`. A justified
+change needs an explanation; it cannot silently rewrite a frozen scientific plan.
+
+Alignment is an advisory agent judgment, not independently verified source semantics,
+a successful scientific outcome or permission to alter completion/promotion rules.
+Keep a changed research question separate from an unsuccessful test of the intended
+question. Assess promise separately from local exploration value; useful replication
+and negative results remain valuable. Do not invent a community-availability score
+from distance to this repository's past experiments.

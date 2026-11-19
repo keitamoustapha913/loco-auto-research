@@ -203,3 +203,25 @@ fresh training. Trusted evaluation reuse still requires the exact cohort,
 scorer, preprocessing, threshold and inference cache identity. Every newly
 admitted model completes the full operator training loop; adaptive stopping
 occurs only between jobs.
+
+## Mechanisms, promise and local exploration
+
+When the generated schema requests `idea_assessment`, use `local-ideation-v1`.
+Describe the representation, learning objective, contextual information, anomaly
+scoring and heatmap localization mechanism concretely. Reuse a prior descriptor
+when its meaning is unchanged; a new name is not a new mechanism. Explain
+`scientific_plausibility` separately from `exploration_value`. Include the
+falsifying observation, competing explanation and research decision that would
+change. Reference the nearest relevant recorded hypotheses in `nearest_prior_work`
+and explain whether this is the same mechanism, a distinct question, a distinct
+mechanism or an uncertain relationship. Empty prior references require explaining
+why relevant evidence is unavailable; absence of descriptors is not novelty.
+
+These are attributed agent judgments about this laboratory's history, not learned
+community-availability scores or proof of novelty. Deterministic descriptor matches
+are advisory exact-text comparisons and can miss paraphrases. Read actual prior
+questions/source/results before claiming equivalence or difference. Valuable
+replications, completions, ablations and within-family improvements remain valid;
+no architecture quota or novelty bonus applies. Use the existing priority ranking
+to explain scientific promise, exploration value and total research cost separately.
+Scientific performance and promotion still require measured localization evidence.
