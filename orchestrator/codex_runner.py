@@ -1,5 +1,7 @@
 """Bounded, structured Codex invocation. No researcher-authored shell commands run."""
 from __future__ import annotations
+from contextlib import ExitStack
+import errno
 import hashlib
 import copy
 import json
@@ -28,7 +30,11 @@ class InvalidAgentOutput(AgentFailure):
 
 
 class AgentUnavailable(AgentFailure):
-    """Missing host executable requires operator maintenance, not research retries."""
+    """Host setup prevents the agent from running and requires operator maintenance."""
+
+
+class AgentLaunchConfigurationError(AgentUnavailable):
+    """Deterministic sandbox launch error that must halt the campaign."""
 
 
 class ProviderSchemaError(AgentFailure):
@@ -231,35 +237,46 @@ def invoke(role: str, repo_root: Path, schema_path: Path, prompt: str, timeout=1
             "protected-file modifications are authorized. implemented_files must identify the actual files; "
             "a blocked/no-work response is not success.")
     schema = json.loads(Path(schema_path).read_text())
-    with tempfile.TemporaryDirectory(prefix="codex-response-") as temp:
+    with tempfile.TemporaryDirectory(prefix="codex-response-") as temp, ExitStack() as staging:
         response_file = Path(temp) / "response.json"
         provider_schema_file=Path(temp)/'provider-schema.json'
         provider_schema_file.write_text(json.dumps(provider_output_schema(schema)))
-        if personal_mode:
-            from orchestrator.codex_sandbox import command as sandbox_command
-            candidate_dir = cwd / "candidates" / cwd.name if role == "implementer" else None
-            if candidate_dir is not None:
-                candidate_dir.mkdir(parents=True, exist_ok=True)
-            planning_reference = None
-            if role == 'researcher':
-                generated = json.loads(provider_schema_file.read_text())
-                plan = generated.get('$defs',{}).get('proposal',{}).get('properties',{}).get('experiment_plan')
-                if plan is None and 'arms' in generated.get('properties',{}):plan = generated
-                if plan is not None:
-                    planning_reference = Path(temp)/'experiment-plan.json'
-                    planning_reference.write_text(json.dumps(plan))
-            command = sandbox_command(root, role, provider_schema_file, response_file, task, candidate_dir,
-                                      reference_files=reference_files, planning_reference=planning_reference)
-            env = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}
-        else:
-            command = ["codex", "exec", "--json", "--cd", str(cwd), "--sandbox", "workspace-write" if role == "implementer" else "read-only", "--output-schema", str(provider_schema_file), "--output-last-message", str(response_file), '-']
-            env = {k: v for k, v in os.environ.items() if k not in ("LOCO_SEALED_ROOT", "MLFLOW_TRACKING_TOKEN", "GITHUB_TOKEN")}
         invocation_id=invocation_id or uuid.uuid4().hex
         observation={'invocation_id':invocation_id,'role':role,'started_at':time.time(),
                      'campaign_deadline':deadline,'timeout_seconds':min(timeout,1800),
                      'prompt_sha256':hashlib.sha256(task.encode()).hexdigest()}
         try:
+            if personal_mode:
+                from orchestrator.codex_sandbox import BWRAP_ARGUMENT_LIMIT, command as sandbox_command
+                candidate_dir = cwd / "candidates" / cwd.name if role == "implementer" else None
+                if candidate_dir is not None:
+                    candidate_dir.mkdir(parents=True, exist_ok=True)
+                planning_reference = None
+                if role == 'researcher':
+                    generated = json.loads(provider_schema_file.read_text())
+                    plan = generated.get('$defs',{}).get('proposal',{}).get('properties',{}).get('experiment_plan')
+                    if plan is None and 'arms' in generated.get('properties',{}):plan = generated
+                    if plan is not None:
+                        planning_reference = Path(temp)/'experiment-plan.json'
+                        planning_reference.write_text(json.dumps(plan))
+                # The response directory is mounted writable. Keep evidence in a
+                # separate temporary directory that only has a read-only mount.
+                evidence_dir = None
+                if reference_files:
+                    evidence_temp = staging.enter_context(tempfile.TemporaryDirectory(prefix='codex-evidence-'))
+                    evidence_dir = Path(evidence_temp) / 'evidence'
+                command = sandbox_command(root, role, provider_schema_file, response_file, task, candidate_dir,
+                                          reference_files=reference_files, planning_reference=planning_reference,
+                                          evidence_dir=evidence_dir)
+                env = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}
+            else:
+                command = ["codex", "exec", "--json", "--cd", str(cwd), "--sandbox", "workspace-write" if role == "implementer" else "read-only", "--output-schema", str(provider_schema_file), "--output-last-message", str(response_file), '-']
+                env = {k: v for k, v in os.environ.items() if k not in ("LOCO_SEALED_ROOT", "MLFLOW_TRACKING_TOKEN", "GITHUB_TOKEN")}
             try:
+                if personal_mode and len(command) > BWRAP_ARGUMENT_LIMIT:
+                    observation['termination_reason'] = 'sandbox_argument_limit'
+                    raise AgentLaunchConfigurationError(
+                        f'Bubblewrap launch has {len(command)} arguments, exceeding the {BWRAP_ARGUMENT_LIMIT} argument limit')
                 # Whole-history evidence can exceed Linux's per-argument size limit.
                 # The CLI's stdin prompt mode preserves the exact task and sandbox.
                 done=run_cancellable(command,input=task,cwd=cwd,env=env,text=True,
@@ -274,11 +291,21 @@ def invoke(role: str, repo_root: Path, schema_path: Path, prompt: str, timeout=1
                 observation.setdefault('termination_reason','call_deadline')
                 observation['traceback']=traceback.format_exc()[-8192:]
                 raise AgentTimedOut(f"Codex invocation timed out ({observation['termination_reason']}; invocation {invocation_id}): {redact(detail[-600:])}") from exc
+            except OSError as exc:
+                if personal_mode and exc.errno == errno.E2BIG:
+                    observation['termination_reason'] = 'sandbox_argument_limit'
+                    raise AgentLaunchConfigurationError('Bubblewrap launch exceeded the OS argument size limit') from exc
+                raise
             except Exception:
                 observation['traceback']=traceback.format_exc()[-8192:]
                 raise
             if done.returncode:
                 from orchestrator.agent_diagnostics import redact
+                overflow = re.search(r'^bwrap: Exceeded maximum number of arguments [0-9]+[ \t]*$',
+                                     done.stderr, re.MULTILINE)
+                if personal_mode and overflow:
+                    observation['termination_reason'] = 'sandbox_argument_limit'
+                    raise AgentLaunchConfigurationError(overflow.group().strip())
                 raise AgentFailure(f"Codex exited {done.returncode}: {redact(done.stderr[-800:])}")
             if not response_file.is_file():
                 raise InvalidAgentOutput('Codex completed without the required structured response file')
