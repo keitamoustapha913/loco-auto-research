@@ -110,22 +110,34 @@ def test_unsupported_keywords_fail_in_nested_real_generated_schema(keyword,value
 
 
 def test_literal_values_are_not_mistaken_for_schema_features():
-    schema={'type':'object','properties':{'literal':{'const':{'pattern':'(?!x)','uniqueItems':True,'allOf':[]}}},
-            'required':['literal'],'additionalProperties':False}
+    literal = {'type': 'object', 'const': {'pattern': '(?!x)', 'uniqueItems': True, 'allOf': []},
+               'properties': {'pattern': {'type': 'string'}, 'uniqueItems': {'type': 'boolean'},
+                              'allOf': {'type': 'array', 'items': {'type': 'string'}}},
+               'required': ['pattern', 'uniqueItems', 'allOf'], 'additionalProperties': False}
+    schema = {'type': 'object', 'properties': {'literal': literal},
+              'required': ['literal'], 'additionalProperties': False}
     assert provider_output_schema(schema)==schema
 
 
 @pytest.mark.parametrize('campaign_mode',[False,True])
-def test_preflight_rejection_never_charges_or_retries_agent_call(tmp_path,monkeypatch,campaign_mode):
+@pytest.mark.parametrize('error', ['lookaround', 'missing_type'])
+def test_preflight_rejection_never_charges_or_retries_agent_call(tmp_path,monkeypatch,campaign_mode,error):
     store=StateStore(tmp_path/'ledger.sqlite');campaign=None
     if campaign_mode:
         campaigns=CampaignState(store);config=load_campaign_config(REPO/'configs/autonomy.yaml');config['campaign']['start_from']='new';cid=campaigns.create(config)
         campaign=(campaigns,cid)
     # This goes through the actual researcher schema-generation code path.
-    schema=generated();schema['$defs']['proposal']['properties']['research_question']['pattern']='(?!bad)'
+    schema = generated()
+    field = schema['$defs']['proposal']['properties']['research_question']
+    if error == 'lookaround':
+        field['pattern'] = '(?!bad)'
+        expected = 'lookaround'
+    else:
+        del field['type']
+        expected = r'properties\.research_question.*type'
     path=tmp_path/'invalid.schema.json';path.write_text(json.dumps(schema))
     monkeypatch.setattr(controller,'invoke',lambda *a,**kw:pytest.fail('CLI invocation prohibited'))
-    with pytest.raises(ProviderSchemaError,match='lookaround'):
+    with pytest.raises(ProviderSchemaError,match=expected):
         controller._with_agent_correction(store,campaign,'researcher',
             lambda feedback,attempt:controller._budgeted_invoke_once(store,'researcher',REPO,path,'offline',campaign=campaign),
             lambda output:None)
@@ -168,3 +180,22 @@ def test_valid_generated_plan_remains_eligible_only_with_matched_evidence_requir
     assert report['valid'] and report['scientific_eligibility']['promotion_eligible']
     p['seeds']=[3,17]
     assert not inspect_plan(p)['scientific_eligibility']['promotion_eligible']
+
+
+@pytest.mark.parametrize('constraint', [{'const': '1.0'}, {'enum': ['a', 'b']}])
+def test_missing_type_is_rejected_at_the_field_path(constraint):
+    schema = {'type': 'object', 'properties': {'version': constraint},
+              'required': ['version'], 'additionalProperties': False}
+    with pytest.raises(ProviderSchemaError, match=r'properties\.version.*type'):
+        provider_output_schema(schema)
+
+
+def test_critic_schema_variants_have_explicit_types():
+    from orchestrator.research_ideation import augment_review_schema
+
+    for path in ('plan_review', 'continuation_review'):
+        schema = json.loads((REPO / 'schemas' / f'{path}.schema.json').read_text())
+        variants = [schema, augment_review_schema(schema)] if path == 'plan_review' else [schema]
+        for variant in variants:
+            for field in provider_output_schema(variant)['properties'].values():
+                assert 'type' in field or '$ref' in field or 'anyOf' in field

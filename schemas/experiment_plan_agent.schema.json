@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
+      "type": "string",
       "const": "1.0"
     },
     "plan_id": {
@@ -14,6 +15,7 @@
       "pattern": "^[A-Za-z0-9_-]{1,64}$"
     },
     "kind": {
+      "type": "string",
       "enum": [
         "exploratory",
         "controlled_comparison"
@@ -117,6 +119,7 @@
             "minLength": 5
           },
           "execution": {
+            "type": "string",
             "enum": [
               "train",
               "frozen"
@@ -259,6 +262,7 @@
         "additionalProperties": false,
         "properties": {
           "source": {
+            "type": "string",
             "enum": [
               "run",
               "real",
@@ -317,6 +321,7 @@
       "additionalProperties": false,
       "properties": {
         "on_job_failure": {
+          "type": "string",
           "enum": [
             "stop",
             "continue"
@@ -343,6 +348,7 @@
           "type": "boolean"
         },
         "metric_evaluator_version": {
+          "type": "string",
           "const": "development-v2.0"
         }
       },

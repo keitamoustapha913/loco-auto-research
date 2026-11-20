@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object", "additionalProperties": false,
   "properties": {
-    "schema_version": {"const": "1.0"},
+    "schema_version": {"type": "string", "const": "1.0"},
     "candidate_id": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{3,64}$"},
     "implemented_files": {"type": "array", "items": {"type": "string"}},
     "train_contract": {"type": "boolean"},

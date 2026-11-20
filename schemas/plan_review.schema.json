@@ -4,6 +4,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
+      "type": "string",
       "const": "1.0"
     },
     "run_id": {
@@ -44,6 +45,7 @@
       "pattern": "^[A-Za-z0-9_-]{1,64}$"
     },
     "comparison_status": {
+      "type": "string",
       "enum": [
         "INCOMPLETE",
         "COMPLETE_EXPLORATORY",
@@ -52,6 +54,7 @@
       ]
     },
     "hypothesis_outcome": {
+      "type": "string",
       "enum": [
         "supported",
         "rejected",

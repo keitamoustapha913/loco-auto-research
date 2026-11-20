@@ -225,3 +225,57 @@ def test_verified_implementation_reused_only_with_matching_hash(lab,monkeypatch)
     source.write_text('# changed fixture')
     with pytest.raises(PermissionError,match='source integrity changed'):
         autonomy.prepare_plan_candidate(store,c,cid,runtime,experiment_plan('fixture'),{})
+
+
+@pytest.mark.parametrize('wrapped', [True, False])
+def test_api_schema_rejection_stops_after_one_admitted_call(lab, monkeypatch, wrapped):
+    store, campaigns, cid, runtime = lab
+    error = {'code': 'invalid_json_schema', 'message': '/properties/schema_version must specify a type'}
+    if wrapped:
+        error = {'message': json.dumps({'type': 'error', 'error': error, 'status': 400})}
+    event = json.dumps({'type': 'turn.failed', 'error': error})
+    monkeypatch.setattr(autonomy, 'preflight', lambda *a, **kw: None)
+
+    def invoke(*a, **kw):
+        assert store.codex_call_count() == 1
+        codex_runner.run_cancellable([sys.executable, '-c', f'print({event!r})'], timeout=5)
+
+    monkeypatch.setattr(controller, 'invoke', invoke)
+
+    def cycle(store, campaigns, cid, runtime):
+        controller._with_agent_correction(
+            store, (campaigns, cid), 'critic',
+            lambda *_: controller._budgeted_invoke_once(
+                store, 'critic', Path('.'), None, 'offline', campaign=(campaigns, cid)),
+            lambda response: pytest.fail('A rejected request has no review'))
+
+    monkeypatch.setattr(autonomy, 'run_cycle', cycle)
+    autonomy.run_forever(cid, runtime, store.path, idle_seconds=0)
+    row = campaigns.get(cid)
+    assert row['status'] == 'FAILED'
+    assert '/properties/schema_version' in row['reason']
+    assert row['codex_calls'] == 1
+    kinds = [event['kind'] for event in campaigns.events(cid)]
+    assert 'SAFETY_HALTED' in kinds
+    assert 'ATTEMPT_FAILED' not in kinds and 'REPAIR_REQUESTED' not in kinds
+
+
+def test_stop_between_stage_check_and_call_admission(lab, monkeypatch):
+    store, campaigns, cid, runtime = lab
+    monkeypatch.setattr(autonomy, 'preflight', lambda *a, **kw: None)
+    monkeypatch.setattr(controller, 'invoke', lambda *a, **kw: pytest.fail('Call after Stop'))
+
+    def cycle(store, campaigns, cid, runtime):
+        def request(*_):
+            campaigns.set_status(cid, 'STOPPING', 'operator stop requested')
+            return controller._budgeted_invoke_once(
+                store, 'critic', Path('.'), None, 'offline', campaign=(campaigns, cid))
+
+        controller._with_agent_correction(store, (campaigns, cid), 'critic', request, lambda r: r)
+
+    monkeypatch.setattr(autonomy, 'run_cycle', cycle)
+    autonomy.run_forever(cid, runtime, store.path, idle_seconds=0)
+    assert campaigns.get(cid)['status'] == 'STOPPED'
+    assert store.codex_call_count() == 0
+    kinds = [event['kind'] for event in campaigns.events(cid)]
+    assert 'FAILED' not in kinds and 'TRUSTED_INFRASTRUCTURE_ERROR' not in kinds

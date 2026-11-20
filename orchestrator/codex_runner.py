@@ -38,7 +38,7 @@ class AgentLaunchConfigurationError(AgentUnavailable):
 
 
 class ProviderSchemaError(AgentFailure):
-    """Local schema defect: never retry it as an agent-output repair."""
+    """Invalid provider request schema detected locally or rejected by the API."""
 
 
 def run_cancellable(command, *, timeout, cancel=None, deadline=None, observation=None, **kwargs):
@@ -105,6 +105,18 @@ def run_cancellable(command, *, timeout, cancel=None, deadline=None, observation
                                         error=event.get('error',{})
                                         if isinstance(error,dict) and error.get('code') in {'invalid_api_key','authentication_error'}:
                                             raise AgentUnavailable('Codex reported nonrecoverable authentication failure')
+                                        provider_error = error
+                                        if isinstance(error, dict) and not error.get('code'):
+                                            # The CLI can put the API error envelope in a string.
+                                            try:
+                                                envelope = json.loads(error.get('message', ''))
+                                            except (ValueError, TypeError):
+                                                envelope = None
+                                            if isinstance(envelope, dict):
+                                                provider_error = envelope.get('error')
+                                        if isinstance(provider_error, dict) and provider_error.get('code') == 'invalid_json_schema':
+                                            detail = redact(str(provider_error.get('message') or 'invalid_json_schema'))
+                                            raise ProviderSchemaError('Codex rejected the response schema: '+detail[:800])
                                         raise AgentFailure('Codex turn failed: '+redact(json.dumps(event))[-1024:])
                             except (ValueError,UnicodeDecodeError):pass
                         lines=lines[-TAIL_BYTES:]
@@ -151,6 +163,8 @@ def preflight_provider_schema(schema):
         issues.append('$: provider root must be an object without anyOf')
     def walk(node,path='$'):
         if not isinstance(node,dict):return
+        if not {'type', '$ref', 'anyOf'}.intersection(node):
+            issues.append(f'{path}: schema must specify a type, $ref, or anyOf')
         for key in sorted(set(node)-allowed):
             issues.append(f'{path}.{key}: unsupported or unreviewed provider keyword')
         reference=node.get('$ref')

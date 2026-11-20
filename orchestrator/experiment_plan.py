@@ -851,6 +851,7 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
     from orchestrator import controller
     from orchestrator.autonomy import await_authorized_stage, CampaignHalted
     from orchestrator.budgets import BudgetExceeded, CodexBudgetExhausted, enforce
+    from orchestrator.codex_runner import ProviderSchemaError
     from orchestrator.experiment_runner import candidate_file, sha256
 
     runtime = Path(runtime)
@@ -1103,7 +1104,7 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
         from orchestrator.campaign_config import time_based, remaining_wall
         if time_based(cfg) and campaigns.get(campaign_id)['status']=='RUNNING' and remaining_wall(campaigns.get(campaign_id),time.time()) <= 0:
             campaigns.set_status(campaign_id,'LIMIT_REACHED',error)
-    except PermissionError as exc:
+    except (PermissionError, ProviderSchemaError) as exc:
         record_result(store, campaigns, campaign_id, plan, campaigns.runs(campaign_id), runtime, str(exc))
         raise
     except CandidateExecutionError as exc:

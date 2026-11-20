@@ -627,8 +627,11 @@ def _run_forever(campaign_id: str, runtime: Path, ledger: Path, idle_seconds=2):
             run_cycle(store, campaigns, campaign_id, runtime)
         except CampaignHalted as exc:
             close_unfinished_comparisons(store,campaigns,campaign_id,runtime,str(exc))
-            if campaigns.get(campaign_id)['status'] not in TERMINAL:
-                campaigns.set_status(campaign_id,'LIMIT_REACHED',str(exc))
+            status = campaigns.get(campaign_id)['status']
+            if status == 'STOPPING':
+                campaigns.set_status(campaign_id, 'STOPPED', str(exc))
+            elif status not in TERMINAL:
+                campaigns.set_status(campaign_id, 'LIMIT_REACHED', str(exc))
             return
         except CodexBudgetExhausted as exc:
             state,reason=stop_reason(campaigns,campaign_id)

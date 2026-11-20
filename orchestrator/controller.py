@@ -16,7 +16,7 @@ from orchestrator.budgets import BudgetExceeded, max_job_seconds, enforce
 from orchestrator.codex_runner import invoke, create_candidate_worktree, InvalidAgentOutput
 from orchestrator.gpu_queue import claim_next, gpu_lock
 from orchestrator.experiment_runner import execute_run
-from orchestrator.state_store import StateStore
+from orchestrator.state_store import CampaignStopRequested, StateStore
 from orchestrator.controller_errors import (CandidateValidationError,TrustedControllerError,
     candidate_check,blocked_operation,record_trusted_failure,trusted_failure)
 
@@ -183,7 +183,11 @@ def _budgeted_invoke_once(store, role, repo_root, schema, prompt, campaign=None,
                                                  research_request=bool(kwargs.get('personal_mode')))
         provider_output_schema(schema_value)
     if campaign:
-        campaigns.reserve_codex_call(campaign_id, role)
+        try:
+            campaigns.reserve_codex_call(campaign_id, role)
+        except CampaignStopRequested as exc:
+            from orchestrator.autonomy import CampaignHalted
+            raise CampaignHalted(str(exc)) from exc
         campaigns.event(campaign_id, 'AGENT_STARTED', role=role, invocation_id=invocation_id)
     else:
         store.reserve_codex_call(role)

@@ -25,6 +25,10 @@ TRANSITIONS = {
 }
 
 
+class CampaignStopRequested(RuntimeError):
+    """The operator stopped the campaign before a call could be admitted."""
+
+
 def actionable_error(reason, limit=2000):
     """Keep the decisive exception first; complete evidence stays in events/logs."""
     if len(reason)<=limit:return reason
@@ -220,6 +224,8 @@ class StateStore:
             con.execute("BEGIN IMMEDIATE")
             if campaign_id is not None:
                 row = con.execute('SELECT * FROM campaigns WHERE id=?', (campaign_id,)).fetchone()
+                if row and row['status'] in {'STOPPING', 'STOPPED'}:
+                    raise CampaignStopRequested(row['reason'] or 'operator stop')
                 if not row or row['status'] != 'RUNNING':
                     raise RuntimeError('campaign is not running')
                 config = json.loads(row['config_json'])

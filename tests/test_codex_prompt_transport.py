@@ -54,7 +54,9 @@ def test_detailed_personal_history_is_available_as_files_not_duplicated_in_promp
 
 def test_provider_schema_subset_preserves_original_and_literal_constraints():
     schema={'type':'object','properties':{'seeds':{'type':'array','uniqueItems':True,'items':{'type':'integer'}},
-        'literal':{'const':{'uniqueItems':True}}},'required':['seeds','literal'],'additionalProperties':False}
+        'literal':{'type':'object','const':{'uniqueItems':True},
+                   'properties':{'uniqueItems':{'type':'boolean'}},
+                   'required':['uniqueItems'],'additionalProperties':False}},'required':['seeds','literal'],'additionalProperties':False}
     compiled=provider_output_schema(schema)
     assert 'uniqueItems' not in compiled['properties']['seeds']
     assert schema['properties']['seeds']['uniqueItems'] is True

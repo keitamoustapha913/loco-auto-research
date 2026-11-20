@@ -327,7 +327,7 @@ def constrain_output_schema(schema, capabilities=(), *, time_only=True, target_t
                         props['confirmation_requirements']=copy.deepcopy(CONFIRMATION_REQUIREMENTS)
                         if 'confirmation_requirements' not in node['required']:node['required'].append('confirmation_requirements')
                         props['adaptive_continuation']=copy.deepcopy(POLICY_SCHEMA)
-                        props['baseline_reuse']={'enum':['fresh_required','verified_equivalent']}
+                        props['baseline_reuse']={'type':'string','enum':['fresh_required','verified_equivalent']}
                         node['required'].extend(['adaptive_continuation','baseline_reuse'])
                 props.pop('resource_budget',None)
                 node['required'] = [key for key in node.get('required',[]) if key!='resource_budget']

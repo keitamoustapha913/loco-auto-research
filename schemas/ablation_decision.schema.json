@@ -3,9 +3,9 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "schema_version": {"const": "1.0"},
+    "schema_version": {"type": "string", "const": "1.0"},
     "source_run_id": {"type": "string"},
-    "next_arm": {"enum": ["local", "global"]},
+    "next_arm": {"type": "string", "enum": ["local", "global"]},
     "evidence": {"type": "string", "minLength": 20},
     "falsifiable_prediction": {"type": "string", "minLength": 20},
     "shortcut_risk": {"type": "string", "minLength": 20}
