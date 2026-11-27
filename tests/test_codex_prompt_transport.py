@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from orchestrator.codex_runner import invoke,provider_output_schema,InvalidAgentOutput
+from orchestrator.codex_runner import invoke,provider_output_schema,InvalidAgentOutput,AgentUnavailable
 
 
 @pytest.mark.parametrize('personal_mode',[False,True])
@@ -61,6 +61,16 @@ def test_provider_schema_subset_preserves_original_and_literal_constraints():
     assert 'uniqueItems' not in compiled['properties']['seeds']
     assert schema['properties']['seeds']['uniqueItems'] is True
     assert compiled['properties']['literal']['const']=={'uniqueItems':True}
+
+
+def test_oversized_researcher_request_fails_locally_before_launch(tmp_path, monkeypatch):
+    from orchestrator import codex_runner
+    repo = Path(__file__).resolve().parents[1]
+    schema = tmp_path / 'schema.json'
+    schema.write_text(json.dumps({'type': 'object', 'properties': {}, 'additionalProperties': False}))
+    monkeypatch.setattr(codex_runner, 'run_cancellable', lambda *a, **k: pytest.fail('launched oversized request'))
+    with pytest.raises(AgentUnavailable, match=r'900000.*TASK'):
+        invoke('researcher', repo, schema, 'x' * 900_000)
 
 
 def test_provider_uniqueitems_omission_never_accepts_duplicate_seeds(tmp_path,monkeypatch):

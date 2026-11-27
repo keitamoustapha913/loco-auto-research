@@ -17,6 +17,8 @@ import selectors
 import traceback
 from jsonschema import validate, Draft202012Validator, SchemaError, ValidationError
 
+RESEARCHER_TASK_MAX_CHARS = 900_000
+
 class AgentFailure(RuntimeError):
     pass
 
@@ -203,14 +205,17 @@ def preflight_provider_schema(schema):
 def provider_output_schema(schema):
     """Compile the API subset; the original schema still validates every response.
 
-    Strict structured output rejects uniqueItems. Removing it only from the
-    provider's generation schema does not relax trusted acceptance constraints.
+    Strict structured output rejects uniqueItems and array-valued enum choices.
+    Omit these only from the provider's generation schema.
     Traverse schema positions, never literal const/default/example dictionaries.
     """
     result=copy.deepcopy(schema)
     def walk(node):
         if not isinstance(node,dict):return
         node.pop('uniqueItems',None)
+        choices = node.get('enum')
+        if node.get('type') == 'array' and choices and all(isinstance(value, list) for value in choices):
+            node.pop('enum')
         for name in ('properties','$defs','definitions','patternProperties','dependentSchemas'):
             for child in node.get(name,{}).values():walk(child)
         for name in ('items','additionalProperties','contains','not','if','then','else','propertyNames'):
@@ -260,6 +265,12 @@ def invoke(role: str, repo_root: Path, schema_path: Path, prompt: str, timeout=1
                      'campaign_deadline':deadline,'timeout_seconds':min(timeout,1800),
                      'prompt_sha256':hashlib.sha256(task.encode()).hexdigest()}
         try:
+            if role == 'researcher' and len(task) > RESEARCHER_TASK_MAX_CHARS:
+                observation['termination_reason'] = 'researcher_input_limit'
+                raise AgentLaunchConfigurationError(
+                    f'Researcher input has {len(task)} characters, exceeding the local limit of '
+                    f'{RESEARCHER_TASK_MAX_CHARS}. Sections: role={len(role_text)}, '
+                    f'charter={len(charter)}, TASK={len(prompt)}. Review the required planning context.')
             if personal_mode:
                 from orchestrator.codex_sandbox import BWRAP_ARGUMENT_LIMIT, command as sandbox_command
                 candidate_dir = cwd / "candidates" / cwd.name if role == "implementer" else None

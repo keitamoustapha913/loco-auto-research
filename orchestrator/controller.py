@@ -23,6 +23,24 @@ from orchestrator.controller_errors import (CandidateValidationError,TrustedCont
 REPO = Path(__file__).resolve().parents[1]
 
 
+def _brief_history(records, character_budget=32_000):
+    """Keep the highest priority whole records within an inline JSON budget."""
+    excerpts = []
+    remaining = character_budget - 2  # JSON array brackets
+    for record in records:
+        encoded = json.dumps(record)
+        cost = len(encoded) + (2 if excerpts else 0)
+        if cost > remaining:
+            break
+        excerpts.append(encoded)
+        remaining -= cost
+    summary = '[' + ', '.join(excerpts) + ']'
+    omitted = len(records) - len(excerpts)
+    if omitted:
+        summary += f' ({omitted} additional records omitted from the prompt.)'
+    return summary
+
+
 def run_worker_once(store, manifest_path, runtime, personal_mode_authorized=False, cancel=None,
                     expected_run_id=None):
     with gpu_lock(runtime):
@@ -56,6 +74,7 @@ def _budgeted_invoke_once(store, role, repo_root, schema, prompt, campaign=None,
     import uuid
     invocation_id=uuid.uuid4().hex
     requested = kwargs.pop('evidence_run_ids', ())
+    history_excerpt = _brief_history if role == 'researcher' else json.dumps
     capabilities=[]
     if role in {'researcher', 'implementer', 'critic'}:
         from orchestrator.model_registry import MODEL_SELECTION_GUIDANCE
@@ -86,7 +105,7 @@ def _budgeted_invoke_once(store, role, repo_root, schema, prompt, campaign=None,
                    'Confirmed scientific champions are separate and require controlled verification. Review unfinished comparisons, failures, '
                    'prior ablations and confirmation needs before choosing research. You choose methods freely. '
                    'An exploratory record score is not a confirmed improvement. Current retained heads: '+
-                   json.dumps([{k:c.get(k) for k in ('cohort_id','research_state','research_incumbent','state','champion')} for c in memory['cohorts']]))
+                   history_excerpt([{k:c.get(k) for k in ('cohort_id','research_state','research_incumbent','state','champion')} for c in memory['cohorts']]))
         if role in {'researcher','critic'}:
             from orchestrator.model_registry import DECISION_GUIDANCE
             context=memory['research_decisions']
@@ -99,7 +118,8 @@ def _budgeted_invoke_once(store, role, repo_root, schema, prompt, campaign=None,
                 '\nWhole-history tested questions, negative findings and outcome-to-decision reasoning are in '
                 '/workspace/evidence/cumulative/evidence.json at research_decisions. '
                 'Recorded campaign activity and repeated-checkpoint investigations (costs are lower bounds): '+
-                json.dumps({'campaign_activity':context['campaign_activity'].get(cid,{}),'checkpoint_series':series}))
+                json.dumps({'campaign_activity':context['campaign_activity'].get(cid,{})}))
+            prompt += '\nCheckpoint series: ' + history_excerpt(series)
         else:
             prompt += '\nResearch-direction advice is for the planner. Implement the exact approved scientific plan; do not change its arms, seeds, controls or schedule.'
         kwargs['reference_files']=files
@@ -120,7 +140,7 @@ def _budgeted_invoke_once(store, role, repo_root, schema, prompt, campaign=None,
                        'aggregate results follow. Read their /workspace/evidence/<run_id>/model.py, '
                        'configuration.json and evidence.json. Historical one-arm results are exploratory, '
                        'not controlled proof; a high single metric is not a winner. Read detailed evidence files '
-                       'and cumulative memory as needed; this is an index, not a five-result history window.\n' + json.dumps(index))
+                       'and cumulative memory as needed.\n' + history_excerpt(index))
             kwargs['reference_files'] = files
     if campaign:
         campaigns, campaign_id = campaign
@@ -157,7 +177,7 @@ def _budgeted_invoke_once(store, role, repo_root, schema, prompt, campaign=None,
         recent_failures = [e for e in campaigns.events(campaign_id,100)
                            if e['kind'] in {'ATTEMPT_FAILED','VALIDATION_FAILED','PLAN_REVIEW_FAILED','CONTROLLER_ERROR','RECOVERY_RESTORED','CANDIDATE_EXECUTION_FAILED'}][:10]
         if recent_failures:
-            prompt += '\nRecent exact campaign failures (do not erase or rename them): '+json.dumps(recent_failures)
+            prompt += '\nRecent exact campaign failures (do not erase or rename them): '+history_excerpt(recent_failures)
     if role in {'researcher', 'critic'} and not kwargs.get('personal_mode'):
         from orchestrator.development_feedback import latest_summary
         feedback = []
@@ -169,7 +189,7 @@ def _budgeted_invoke_once(store, role, repo_root, schema, prompt, campaign=None,
             prompt += ('\nAuthorized real-development feedback follows. Use aggregate evidence to select methods, '
                        'but never use anomaly images/masks to fit model weights, normalization or thresholds. '
                        'Custom split, not official full-test performance. Missing AU-sPRO is unavailable, not zero. '
-                       + json.dumps(feedback))
+                       + history_excerpt(feedback))
     if role=='researcher':
         from orchestrator.planning_contract import planning_instructions
         prompt += '\nTRUSTED EXECUTABLE PLANNING CONTRACT:\n'+planning_instructions(capabilities, time_only=not campaign or time_based(config))
@@ -369,7 +389,7 @@ def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=
                            require_gpu_pilot=False):
     schema = REPO / "schemas" / "proposals.schema.json"
     previous = [json.loads(row['proposal_json']) for row in list_proposals(store)]
-    instruction = prompt + '\nPreviously recorded hypotheses (do not repeat IDs or mechanisms): ' + json.dumps([
+    instruction = prompt + '\nRecent recorded hypotheses (do not repeat IDs or mechanisms): ' + _brief_history([
         {key: p.get(key, '') for key in ('hypothesis_id', 'claim', 'controlled_change', 'idea_assessment')} for p in previous])
     instruction += (' Return distinct mechanisms; renaming the same idea is insufficient. '
                     'Use unique hypothesis IDs and valid priority ranks. Different architecture families are not required; '
@@ -419,7 +439,7 @@ def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=
         version=source_version()
         quarantined=[json.loads(e['payload_json'])['operation'] for e in campaigns.events(cid,100000) if e['kind']=='TRUSTED_INFRASTRUCTURE_ERROR' and json.loads(e['payload_json']).get('source_version')==version]
         instruction += '\nUnavailable trusted execution operations (cannot be repaired in candidate files): '+json.dumps(sorted(set(quarantined)))
-        instruction += '\nRecent completed/incomplete investigations; justify the next decision against their evidence: '+json.dumps(recent_comparisons[-8:])
+        instruction += '\nRecent completed/incomplete investigations; justify the next decision against their evidence: '+_brief_history(recent_comparisons[:8])
         limits = json.loads(campaigns.get(cid)['config_json'])['limits']
         usage = campaigns.usage(cid)
         wall = max(0, limits['max_wall_hours']*3600-usage['wall_seconds'])
@@ -451,7 +471,7 @@ def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=
             if cached is None:
                 cached=scout_literature(store,campaign=campaign,personal_mode=personal_mode,question=query.strip())
                 if campaign:campaign[0].event(campaign[1],'REQUESTED_LITERATURE_COMPLETED',request_id=request_id,question=query.strip(),leads=cached)
-            notes='\nScout findings for your requested knowledge gap (agent summaries, not independent verification): '+json.dumps(cached)
+            notes='\nScout findings for your requested knowledge gap (agent summaries, not independent verification): '+_brief_history([cached])
     def validate(output):
         from orchestrator.experiment_plan import decode_agent_plan
         for proposal in output['proposals']:

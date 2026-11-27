@@ -83,3 +83,30 @@ def test_repair_cannot_bypass_call_budget(tmp_path,monkeypatch):
     assert len(calls)==1 and store.codex_call_count()==1
     assert campaigns.get(cid)['consecutive_failures']==0
     assert controller.list_proposals(store)==[]
+
+
+def test_oversized_history_is_briefed_and_omitted_duplicate_is_rejected(tmp_path, monkeypatch):
+    store, campaigns, cid = campaign(tmp_path)
+    old = proposal('omitted_old_idea', 'predict orientation from edges', 'orientation')
+    store.add_proposal(old)
+    for i in range(100):
+        store.add_proposal(dict(old, hypothesis_id=f'recent_{i}',
+                                claim=f'Recent {i} ' + 'historical detail ' * 1000))
+    bad = fresh()
+    bad[0] = dict(old, hypothesis_id='renamed_old_idea')
+    prompts = []
+
+    def invoke(role, root, schema, prompt, **kwargs):
+        prompts.append(prompt)
+        assert len(prompt) < 900_000
+        assert 'Current research question' in prompt and 'recent_99' in prompt
+        if len(prompts) == 1:
+            assert 'omitted_old_idea' not in prompt
+            return {'response': {'proposals': bad}}
+        assert 'matches omitted_old_idea' in prompt
+        return {'response': {'proposals': fresh()}}
+
+    monkeypatch.setattr(controller, 'invoke', invoke)
+    assert len(controller.add_research_proposals(
+        store, 'Current research question', campaign=(campaigns, cid))) == 3
+    assert len(prompts) == 2

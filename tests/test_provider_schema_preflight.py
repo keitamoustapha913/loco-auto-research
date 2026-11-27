@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from jsonschema import validate
+from jsonschema import validate, ValidationError
 
 from orchestrator import controller
 from orchestrator.codex_runner import provider_output_schema,preflight_provider_schema,ProviderSchemaError
@@ -53,6 +53,33 @@ def test_complete_generated_provider_schema_passes_preflight_with_frozen_branche
     assert '(?!' not in serialized and '(?<=' not in serialized
     if single:
         validate(agent_plan(p),compiled['properties']['experiment_plan'])
+
+
+def test_array_valued_inference_choices_are_omitted_only_for_provider(lab):
+    p, store, repo, ref = frozen_plan(lab)
+    recorded_plan = copy.deepcopy(p)
+    capability = dict(baseline_capability(store, ref, repo),
+                      recorded_inference={'mode': 'control', 'restore_mode': 'bilinear'})
+    p['arms'][0]['inference'] = capability['recorded_inference']
+    local = generated([capability])['$defs']['proposal']['properties']['experiment_plan']
+    provider = provider_output_schema(local)
+    frozen = provider['properties']['arms']['items']['anyOf'][1]['properties']
+    assert 'enum' not in frozen['inference']
+    assert frozen['execution']['const'] == 'frozen'
+    wire = agent_plan(p)
+    validate(wire, local)
+    validate(wire, provider)
+    for inference in ({'mode': 'control'}, {'mode': 'control', 'restore_mode': 'nearest'}):
+        altered = copy.deepcopy(p)
+        altered['arms'][0]['inference'] = inference
+        changed = agent_plan(altered)
+        validate(changed, provider)
+        with pytest.raises(ValidationError):
+            validate(changed, local)
+    assert inspect_plan(recorded_plan, store, repo)['valid']
+    recorded_plan['arms'][0]['inference'] = {}
+    assert any(e['code'] == 'BASELINE_INFERENCE_NOT_EXACT'
+               for e in inspect_plan(recorded_plan, store, repo)['errors'])
 
 
 @pytest.mark.parametrize('field',['device','category','seed','plan_id','trusted_source_sha256'])
