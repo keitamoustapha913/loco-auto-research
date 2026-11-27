@@ -21,6 +21,7 @@ research_memory/*.sqlite-*
 *.db
 *.db-*
 # Generated measurements and images
+/results/technical/
 results/metrics/*
 !results/metrics/.gitkeep
 results/heatmaps/*
