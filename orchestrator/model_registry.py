@@ -664,6 +664,10 @@ def scientific_memory(store):
         history[identity]['run_ids'].append(row['run_id'])
     result['evidence_history']=list(history.values())
     result['research_decisions']=research_decisions(store)
+    from orchestrator.failure_atlas_registry import agent_evidence
+    dossier = agent_evidence(store)
+    if dossier['reports']:
+        result['research_decisions']['failure_atlas'] = dossier
     for group in result['cohorts']:
         group['model_index']=[{k:m[k] for k in ('retention_id','run_id','candidate_id','hypothesis_id','reference','metrics')} | {'artifact_availability':m.get('artifact_availability',{'status':'FULL'})}
                               for m in group.pop('models')]

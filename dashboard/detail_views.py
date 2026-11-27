@@ -5,7 +5,7 @@ from dashboard.view import table,metric_columns
 from dashboard.research_data import SPRO,AP,LABEL,artifact_status,comparison_matrix
 from dashboard.presentation import format_duration
 from dashboard.campaign_timing import training_seconds
-from dashboard.data_access import real_heatmap_sample
+from dashboard.data_access import real_heatmap_sample, real_normal_alarm_indices
 from dashboard.components import candidate_research_panel
 from dashboard.experiment_timeline import timestamp,seconds
 
@@ -20,6 +20,33 @@ def model_label(record):
     cfg=record['config']
     return f"{readable_name(record['candidate_id'])} · {cfg.get('plan_arm','legacy')} · seed {cfg.get('seed','?')}"
 
+
+
+def localization_preview(record, *, key, show_normal_alarms=False):
+    with st.expander('Localization preview'):
+        if show_normal_alarms and st.checkbox('Normal alarms only', key=key+'_alarms'):
+            try:
+                indices = real_normal_alarm_indices(record)
+            except (OSError, ValueError, KeyError, TypeError):
+                st.warning('The verified normal-alarm list is unavailable.')
+                return
+            if not indices:
+                st.info('This evaluation recorded no normal alarms.')
+                return
+            index = st.selectbox('Alarm image', indices, key=key+'_alarm_image')
+        else:
+            index=st.number_input('Image',0,164,0,1,key=key+'_image')
+        blend=st.checkbox('Blend prediction over the original',key=key+'_blend')
+        if st.button('Show image, heatmap and mask',key=key+'_preview'):
+            try:
+                sample=real_heatmap_sample(record,int(index))
+                for col,field,label in zip(st.columns(3),('original','overlay' if blend else 'heatmap','ground_truth'),('Original','Prediction','Ground truth')):
+                    col.image(sample[field],caption=label,width='stretch')
+                st.caption('Original coordinates. Mask union is display-only; scoring retains individual regions.')
+            except FileNotFoundError:st.error('Artifact missing unexpectedly; no intentional archival marker was found.')
+            except PermissionError:st.warning('Artifact temporarily unavailable: access denied.')
+            except (ValueError,KeyError,TypeError) as exc:st.error('Artifact integrity verification failed: '+str(exc))
+            except OSError as exc:st.warning('Artifact temporarily unavailable: '+str(exc))
 
 def model_card(record, incumbent_id=None, *, key='model'):
     metrics=record['metrics'];cfg=record['config'];run=record['run']
@@ -49,19 +76,7 @@ def model_card(record, incumbent_id=None, *, key='model'):
     st.caption('Custom development split · Compatible AU-sPRO@5% · Not official full-test results')
     availability,message=artifact_status(record)
     if availability=='Available':
-        with st.expander('Localization preview'):
-            index=st.number_input('Image',0,164,0,1,key=key+'_image')
-            blend=st.checkbox('Blend prediction over the original',key=key+'_blend')
-            if st.button('Show image, heatmap and mask',key=key+'_preview'):
-                try:
-                    sample=real_heatmap_sample(record,int(index))
-                    for col,field,label in zip(st.columns(3),('original','overlay' if blend else 'heatmap','ground_truth'),('Original','Prediction','Ground truth')):
-                        col.image(sample[field],caption=label,width='stretch')
-                    st.caption('Original coordinates. Mask union is display-only; scoring retains individual regions.')
-                except FileNotFoundError:st.error('Artifact missing unexpectedly; no intentional archival marker was found.')
-                except PermissionError:st.warning('Artifact temporarily unavailable: access denied.')
-                except (ValueError,KeyError,TypeError) as exc:st.error('Artifact integrity verification failed: '+str(exc))
-                except OSError as exc:st.warning('Artifact temporarily unavailable: '+str(exc))
+        localization_preview(record, key=key)
     else:st.caption(availability+' · '+message)
     with st.expander('Model details'):
         research,measurements=st.tabs(['Research','Measurements'])

@@ -5,6 +5,7 @@ from dashboard.view import campaign_picker,table
 from dashboard.research_data import model_results,active_incumbent,leaderboard_row,SPRO,AP
 from dashboard.detail_views import model_label,model_card
 from dashboard.data_access import latest_multiseed_comparison
+from dashboard.failure_atlas import failure_atlas_view
 
 page_intro('Results','Logical anomaly localization on real development images.')
 @st.dialog('Model result',width='large')
@@ -65,6 +66,8 @@ else:
                             'Δ pixel AP':f['metrics'][AP]-reference['metrics'][AP] if all(x['metrics'].get(AP) is not None for x in (f,reference)) else None})
                     table(differences)
                     st.caption('Descriptive differences from the first model. Research contains the paired-control evidence, critiques and uncertainty.')
+
+failure_atlas_view(incumbent_id)
 
 study=latest_multiseed_comparison()
 if study:

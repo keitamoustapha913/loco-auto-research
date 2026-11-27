@@ -290,14 +290,85 @@ def real_feedback_summaries(campaign_id=None):
     return summaries
 
 
+def atlas_preview_receipt(model, report):
+    """Bind the human preview to the exact evaluation authenticated by the replay."""
+    from orchestrator.model_registry import canonical
+
+    run_id = model["run_id"]
+    pairs = rows(
+        "SELECT kind,payload_json FROM events WHERE run_id=? AND ("
+        "(kind='REAL_DEVELOPMENT_FEEDBACK' AND json_extract(payload_json,'$.evaluation_id')=?) OR "
+        "(kind='MODEL_RETAINED' AND json_extract(payload_json,'$.retention_id')=?)) ORDER BY id DESC",
+        (run_id, model["evaluation_id"], model["retention_id"]),
+    )
+    receipts = {}
+    for item in pairs:
+        receipts.setdefault(item["kind"], json.loads(item["payload_json"]))
+    feedback = receipts.get("REAL_DEVELOPMENT_FEEDBACK")
+    retained = receipts.get("MODEL_RETAINED")
+    if feedback is None or retained is None:
+        return None
+    cohort = report["identity"]["cohort_id"]
+    hashes = retained["hashes"]
+    identity = canonical({
+        "replay_version": report["protocol"], "run_id": run_id,
+        "cache_identity": feedback["cache_identity"], "cohort_id": cohort,
+        "replay_sha256": report["implementation_sha256"],
+    })
+    if (identity != model["diagnostic_id"] or retained["cohort_id"] != cohort
+            or feedback["checkpoint_sha256"] != model["checkpoint_sha256"]
+            or feedback["source_sha256"] != model["model_source_sha256"]
+            or canonical(feedback) != hashes["evaluation.json"]
+            or feedback["cache_artifact_hashes"]["case_scores.json"] != hashes["case_scores.json"]):
+        raise ValueError("preview receipt differs from the verified diagnostic")
+    return dict(feedback, run_id=run_id)
+
+
+def _real_case_rows(summary):
+    from hashlib import sha256
+    from benchmark.feedback_artifacts import safe_path
+
+    job_root = runtime_root() / "jobs"
+    output = job_root / summary["run_id"] / "feedback" / summary["evaluation_id"]
+    payload = safe_path(output / "case_scores.json", job_root).read_bytes()
+    expected = summary.get("cache_artifact_hashes", {}).get("case_scores.json")
+    if expected is not None and sha256(payload).hexdigest() != expected:
+        raise ValueError("case score receipt hash mismatch")
+    cases = json.loads(payload)
+    if summary.get("counts") and len(cases) != summary["counts"]["images"]:
+        raise ValueError("case score count differs from the evaluation receipt")
+    return cases
+
+
+def _check_preview_available(summary):
+    availability = rows("SELECT value FROM settings WHERE name=?", ("artifact_retention:" + summary["run_id"],))
+    if (summary.get("artifact_availability", {}).get("status") == "ARCHIVED_METRICS_ONLY"
+            or availability and json.loads(availability[0]["value"])["status"] != "FULL"):
+        raise ValueError("Case artifacts are unavailable under retention")
+
+
+def real_normal_alarm_indices(summary):
+    """Human-only selector for saved normal alarms in an authenticated evaluation."""
+    _check_preview_available(summary)
+    if not summary.get("cache_artifact_hashes", {}).get("case_scores.json"):
+        raise ValueError("authenticated case receipt is unavailable")
+    threshold = summary["metrics"]["dev_real/normal_only_threshold"]
+    result = [row["case_index"] for row in _real_case_rows(summary)
+              if row["category"] == "good" and row["image_score"] > threshold]
+    if len(result) != summary["metrics"]["dev_real/normal_false_positives"]:
+        raise ValueError("normal alarm count differs from the evaluation receipt")
+    return result
+
+
 def real_heatmap_sample(summary, index, opacity=.4):
     """Read-only development viewer: pinned image plus validated full-size map."""
-    if summary.get('artifact_availability',{}).get('status')=='ARCHIVED_METRICS_ONLY':
-        raise ValueError('Archived metrics-only record: full-resolution images intentionally retired')
+    _check_preview_available(summary)
     import numpy as np
     from benchmark.feedback_data import imported_root, schema
     from benchmark.data_guard import sha256_file
-    from benchmark.feedback_artifacts import map_sha256, load_map
+    from hashlib import sha256
+    from io import BytesIO
+    from benchmark.feedback_artifacts import map_bytes
     root = imported_root(runtime_root())
     manifest = json.loads((root/'dev-manifest.json').read_text()); schema(manifest)
     if not isinstance(index,int) or not 0 <= index < len(manifest['images']): raise ValueError('invalid sample index')
@@ -313,9 +384,19 @@ def real_heatmap_sample(summary, index, opacity=.4):
         not map_path.resolve().is_relative_to(map_output.resolve()) or
         not image_path.resolve().is_relative_to(root.resolve()) or sha256_file(image_path)!=entry['sha256']):
         raise ValueError('unsafe development artifact')
-    cases = json.loads((output/'case_scores.json').read_text())
-    if map_sha256(map_path,runtime_root()/'jobs') != cases[index]['map_sha256']: raise ValueError('heatmap hash changed')
-    score = load_map(map_path,runtime_root()/'jobs')
+    cases = _real_case_rows(summary)
+    if index >= len(cases):
+        raise ValueError('case record is unavailable')
+    case = cases[index]
+    if summary.get('cache_artifact_hashes', {}).get('case_scores.json'):
+        if len(cases) != len(manifest['images']):
+            raise ValueError('case records do not cover the pinned split')
+        if (case['case_index'], case['category'], case['source_sha256']) != (index, entry['category'], entry['sha256']):
+            raise ValueError('case record differs from the pinned split')
+    payload = map_bytes(map_path, runtime_root()/'jobs')
+    if sha256(payload).hexdigest() != case['map_sha256']:
+        raise ValueError('heatmap hash changed')
+    score = np.load(BytesIO(payload), allow_pickle=False)
     original = Image.open(image_path).convert('RGB')
     if score.shape != (original.height,original.width) or not np.isfinite(score).all(): raise ValueError('unaligned map')
     scaled = np.clip((score-score.min())/max(float(np.ptp(score)),1e-12),0,1)

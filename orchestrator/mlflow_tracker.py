@@ -85,6 +85,14 @@ def _sync_locked(store: StateStore, tracking_uri=None, max_events=100):
                         run = client.create_run(experiment_id, tags=tags)
                     mlflow_run_id = run.info.run_id
                 store.set_mlflow_id(run_id, mlflow_run_id)
+            atlas = data.get('failure_atlas')
+            if atlas:
+                from orchestrator.failure_atlas_registry import diagnostic_digest
+                report_id = diagnostic_digest(atlas['report_id'])
+                client.log_dict(mlflow_run_id, atlas, f'failure_atlas/{report_id}.json')
+                store.tracking_delivered(item["id"])
+                delivered += 1
+                continue
             # Reapply mutable campaign tags on retries and later review events;
             # older MLflow runs created before these tags were added are repaired.
             if data.get('params', {}).get('campaign_id'):

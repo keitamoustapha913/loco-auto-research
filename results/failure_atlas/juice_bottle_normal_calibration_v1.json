@@ -1,0 +1,157 @@
+{
+    "calibration": {
+        "assessment_split_sha256": "05881b37997a73ce67cf071d821a87d679d9d4e62e1a3bbb65e55771b31d9091",
+        "calibration_split_sha256": "f4ef5c416742ff5d69882bacba306dd823b3aca4274f4b67721313f55e3710d9",
+        "comparable": true,
+        "development_normal_alarms": {
+            "alternative": 1,
+            "baseline": 0
+        },
+        "fragmented_coverage_delta": {
+            "image_bootstrap_95": [
+                0.0023140827988647012,
+                0.008690308870596146
+            ],
+            "mean": 0.005321207721482965,
+            "n_valid_images": 18
+        },
+        "fragmented_spill_delta": {
+            "image_bootstrap_95": [
+                0.0,
+                0.00011325357772927899
+            ],
+            "mean": 4.26241446585236e-05,
+            "n_valid_images": 18
+        },
+        "n_assessment": 34,
+        "n_calibration": 20,
+        "n_development_normals": 47,
+        "n_original_assessment": 36,
+        "n_original_calibration": 18,
+        "normal_alarms": {
+            "alternative": 1,
+            "baseline": 1
+        },
+        "normal_manifest_sha256": "30a59fec4030867900a3396f5ca4191c0ef7995bf75fee7781d0f2ea2a629b3d",
+        "normal_score_receipt_sha256": "f6c92fa9af084f5cd38095353a2e9753a67c2afcf28e64838aed89a0263b63cd",
+        "normal_worker_sha256": "c749393afc64fa0699dd265d5142936ed4a693fd9f128c443df2c96f6500b92f",
+        "original_assessment_alarms_archived": 1,
+        "original_assessment_alarms_on_cpu": 1,
+        "original_device": "cuda",
+        "original_split_threshold_on_cpu": 0.9692018628120422,
+        "readout": "ORIGINAL_RECEIPT_MISMATCH",
+        "recipe": "path-sorted-first-20-calibration-remainder-assessment-v1",
+        "saved_receipt_reproduction": "MISMATCH",
+        "saved_threshold_replay_abs_error": 9.632110595703125e-05,
+        "status": "COMPLETE",
+        "thresholds": {
+            "alternative": 0.9595623016357422,
+            "baseline": 0.9692981839179993
+        }
+    },
+    "control_id": "a9973543059416e73283074265811b0157e9d320f59370853de00e6596de036e",
+    "definitions": {
+        "area_matched_gap": "Mean absolute AUROC gap for fragments from the same annotation, each above 0.1% of image area and within a factor of two in size.",
+        "baseline": "Exact registered checkpoint, restored maps and originating normal-only operating point.",
+        "calibration": "One 5% nominal empirical alarm target. Use disjoint normal-only calibration and assessment score receipts. Require identical observed normal alarm counts before comparing coverage at the alternative cut.",
+        "connected_control": "Single-component scorer annotations on logical images. Descriptive control because annotation content and size may differ.",
+        "fragment": "One four-connected component within a scorer annotation. Other annotation pixels are excluded from exterior background.",
+        "interpretation": "Image bootstrap intervals describe this development split. A large ranking gap can indicate a spatial symptom. Causal attribution requires testing an intervention and checking spill and normal alarms.",
+        "primary_contrast": "At least five independent source images with eligible area-matched fragment pairs. An image-bootstrap lower limit of at least 0.10 flags a substantial rank disparity for further testing.",
+        "rank": "Fragment versus exterior AUROC from the unchanged heatmap. Ties get half credit. Each source image contributes one mean.",
+        "within_annotation_gap": "Mean best-minus-worst fragment AUROC within disconnected annotations."
+    },
+    "diagnostic_id": "2b7559e892e538d0859ba03fb3c5702436cf465a103c6a5adb368f7d6c1678ea",
+    "evaluation": "saved incumbent maps",
+    "implementation_sha256": "d039fdd9744e867bac7c235e9503bff27ade0638b09451cf67abb637a5db1894",
+    "label": "LOCO custom-split development feedback \u2014 not official full-test results",
+    "metrics_at_saved_operating_point": {
+        "dev_real/inference_e2e_ms_p95": 51.585925091058016,
+        "dev_real/logical_au_spro_0_05_compatible": 0.8155487185756016,
+        "dev_real/logical_pixel_ap_pooled": 0.6699537035868229,
+        "dev_real/normal_false_positives": 0,
+        "dev_real/normal_image_fpr": 0.0,
+        "dev_real/normal_images": 47,
+        "dev_real/parameters": 16929,
+        "dev_real/peak_cpu_rss_mib": 380.62109375,
+        "dev_real/structural_au_spro_0_05_compatible": 0.6621294682012636
+    },
+    "protocol": "fdami-frozen-controls-v1",
+    "ranking": {
+        "connected_control": {
+            "area_matched_rank_gap": {
+                "image_bootstrap_95": null,
+                "mean": null,
+                "n_valid_images": 0
+            },
+            "connected_auroc": {
+                "image_bootstrap_95": [
+                    0.9249125691837802,
+                    0.9687067690166788
+                ],
+                "mean": 0.9488299750228743,
+                "n_valid_images": 53
+            },
+            "mean_fragment_coverage": {
+                "image_bootstrap_95": null,
+                "mean": null,
+                "n_valid_images": 0
+            },
+            "within_annotation_rank_gap": {
+                "image_bootstrap_95": null,
+                "mean": null,
+                "n_valid_images": 0
+            },
+            "worst_fragment_auroc": {
+                "image_bootstrap_95": null,
+                "mean": null,
+                "n_valid_images": 0
+            }
+        },
+        "fragmented": {
+            "area_matched_rank_gap": {
+                "image_bootstrap_95": [
+                    0.007175811058637883,
+                    0.01601799524140496
+                ],
+                "mean": 0.012247741555539463,
+                "n_valid_images": 6
+            },
+            "connected_auroc": {
+                "image_bootstrap_95": null,
+                "mean": null,
+                "n_valid_images": 0
+            },
+            "mean_fragment_coverage": {
+                "image_bootstrap_95": [
+                    0.021415690294163292,
+                    0.099452429087597
+                ],
+                "mean": 0.05707737369091085,
+                "n_valid_images": 18
+            },
+            "within_annotation_rank_gap": {
+                "image_bootstrap_95": [
+                    0.029812484893089568,
+                    0.07925523582158724
+                ],
+                "mean": 0.053214040184858674,
+                "n_valid_images": 18
+            },
+            "worst_fragment_auroc": {
+                "image_bootstrap_95": [
+                    0.8934127746937585,
+                    0.9349423747579313
+                ],
+                "mean": 0.9145626845503269,
+                "n_valid_images": 18
+            }
+        },
+        "n_disconnected_fragments": 37,
+        "n_fragmented_images": 18,
+        "n_logical_images": 71,
+        "spatial_readout": "AREA_MATCHED_RANK_GAP_INCONCLUSIVE"
+    },
+    "report_id": "5ccd7c092c903d140b412def4f56ff5c65d53f84ca9d6edb4b3e2ffce500db0e",
+    "status": "COMPLETE"
+}
