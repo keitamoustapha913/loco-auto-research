@@ -241,21 +241,23 @@ def initialize(store, repo_root=REPO):
     for cid in {m['cohort_id'] for m in models.values()}:
         candidates=[m for m in models.values() if m['cohort_id']==cid and admissible(m,rules) and not m.get('artifact_availability')]
         if not candidates: continue
-        best=max(candidates,key=lambda m:(m['metrics'][SPRO],m['metrics'][AP],-m['metrics'][FPR]))
+        best=min(candidates, key=lambda model: _research_rank_key(model, research_score(model)))
         verify_archive(best)
         state={'retention_id':best['retention_id'],'confirmation':'HISTORICAL_EXPLORATORY',
                'policy_sha256':canonical(rules),'revision':1,'last_improvement_event':None}
         with store.connect() as con:
             con.execute('BEGIN IMMEDIATE')
             if con.execute('SELECT 1 FROM settings WHERE name=?',(PREFIX+cid,)).fetchone(): continue
-            event(con,'CHAMPION_INITIALIZED',dict(state,cohort_id=cid,reason='best admissible historical localization; superiority unconfirmed'),best['run_id'])
+            event(con,'CHAMPION_INITIALIZED',dict(state,cohort_id=cid,reason='highest weighted score among eligible historical checkpoints; superiority unconfirmed'),best['run_id'])
             con.execute('INSERT INTO settings(name,value) VALUES(?,?)',(PREFIX+cid,json.dumps(state,sort_keys=True)))
     research = refresh_research_incumbents(store)
     return {'retained':len(models),'excluded':excluded,'cohorts':len(states(store)), 'research_selection':research}
 
 
 def plan_context(store):
-    return {'policy':policy(),'policy_sha256':canonical(policy()),'champions':states(store), 'research_incumbents':research_states(store), 'research_policy':RESEARCH_POLICY}
+    return {'policy':policy(),'policy_sha256':canonical(policy()),'champions':states(store),
+            'research_incumbents':research_states(store), 'research_policy':RESEARCH_POLICY,
+            'model_selection_rule':MODEL_SELECTION_RULE}
 
 
 def seed_interval(values, rules):
@@ -664,6 +666,8 @@ def scientific_memory(store):
         history[identity]['run_ids'].append(row['run_id'])
     result['evidence_history']=list(history.values())
     result['research_decisions']=research_decisions(store)
+    result['model_selection_rule'] = MODEL_SELECTION_RULE
+    result['research_policy'] = RESEARCH_POLICY
     from orchestrator.failure_atlas_registry import agent_evidence
     dossier = agent_evidence(store)
     if dossier['reports']:
@@ -693,6 +697,25 @@ RESEARCH_POLICY = {
     'weights': {'logical_spro': .60, 'logical_pixel_ap': .20, 'normal_performance': .10, 'efficiency': .10},
     'efficiency_anchors': {'latency_ms': 20., 'parameters': 1000000., 'process_ram_mib': 512.},
 }
+
+
+MODEL_SELECTION_RULE = {
+    'scope': 'every_model_selection',
+    'score_policy': RESEARCH_POLICY['version'],
+    'comparison': 'use the highest score among eligible checkpoints in the same trusted development cohort',
+    'minimum_weighted_score_gain': 0.0,
+    'synthetic_and_diagnostic_evidence': 'research guidance only',
+}
+
+MODEL_SELECTION_GUIDANCE = (
+    'Every model selection uses the weighted score in the same trusted cohort. '
+    'Any higher eligible score wins. No extra cutoffs.'
+)
+
+
+def _research_rank_key(model, selection):
+    # Compare raw scores at full precision. Only exact ties reach the identity keys.
+    return -selection['score'], model['created_at'], model['retention_id']
 
 
 def research_score(model):
@@ -755,7 +778,7 @@ def refresh_research_incumbents(store):
                       'reason':'no eligible intact archive remains; historical evidence preserved'})
                 con.execute('DELETE FROM settings WHERE name=?',(RESEARCH_PREFIX+cid,))
     for cid, group in groups.items():
-        ordered = sorted(group, key=lambda x:(-x[1]['score'], x[0]['created_at'], x[0]['retention_id']))
+        ordered = sorted(group, key=lambda item: _research_rank_key(item[0], item[1]))
         best, score, category = ordered[0]
         with store.connect() as con:
             con.execute('BEGIN IMMEDIATE')

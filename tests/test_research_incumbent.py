@@ -101,3 +101,29 @@ def test_stale_concurrent_scan_cannot_replace_newer_stronger_reference(lab,monke
     monkeypatch.setattr(registry,'retained',lambda store:snapshot)
     registry.refresh_research_incumbents(store)
     assert registry.research_states(store)==stronger
+
+
+def test_every_selection_records_standard_score_with_no_minimum_gain(lab):
+    store, _, _, repo, add = lab
+    base = add(spro=.8, ap=.6)
+    registry.initialize(store, repo)
+    baseline = next(iter(registry.research_states(store).values()))['selection']['score']
+    slightly_better = add(name='challenger', spro=.8000001, ap=.5999999)
+    registry.initialize(store, repo)
+
+    context = registry.plan_context(store)
+    assert context['model_selection_rule']['minimum_weighted_score_gain'] == 0
+    assert context['model_selection_rule']['scope'] == 'every_model_selection'
+    head = next(iter(context['research_incumbents'].values()))
+    assert 0 < head['selection']['score'] - baseline < .000001
+    assert registry.retained(store)[head['retention_id']]['run_id'] == slightly_better
+    assert registry.retained(store)[next(iter(registry.states(store).values()))['retention_id']]['run_id'] == base
+
+
+def test_historical_bootstrap_uses_weighted_score_within_its_eligible_pool(lab):
+    store, _, _, repo, add = lab
+    add(spro=.8, ap=.4)
+    weighted_winner = add(name='challenger', spro=.79, ap=.6)
+    registry.initialize(store, repo)
+    head = next(iter(registry.states(store).values()))
+    assert registry.retained(store)[head['retention_id']]['run_id'] == weighted_winner

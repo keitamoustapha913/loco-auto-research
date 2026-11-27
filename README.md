@@ -377,10 +377,10 @@ The initial conservative policy requires:
 
 These defaults are conservative deployment rules, not scientific laws. A promising
 trade-off remains a Pareto alternative even when it cannot replace the incumbent.
-The initial historical incumbent is the highest AU-sPRO candidate meeting the FPR
-and parameter ceilings, with pixel AP breaking ties. No historical single-seed
-result is upgraded to reproducible proof. Later record scores alone never replace
-it. Promotion decisions and explicit trusted-operator rollback (`model_registry.rollback`)
+The initial historical incumbent is the eligible candidate with the highest
+60/20/10/10 weighted score among checkpoints meeting the FPR and parameter
+ceilings. Historical single-seed results remain exploratory. A later scientific
+champion requires the repeated-seed confirmation above. Promotion decisions and explicit trusted-operator rollback (`model_registry.rollback`)
 are append-only; older checkpoints and promotion evidence remain available.
 
 The fixed-incumbent option makes legacy single-seed checkpoints usable without
@@ -505,8 +505,11 @@ existing scientific confirmation policy. Within an identical evaluation cohort:
   `1,000,000/(1,000,000+parameters)`, and `512/(512+peak_process_RAM_MiB)`.
 
 These fixed normalization anchors are scoring definitions, not resource limits or
-additional operator settings. Ties retain the earliest model, then use its stable
-retention identifier. Scores never normalize against the current candidate pool.
+additional operator settings. Any strictly higher weighted score wins when
+selecting among eligible checkpoints within a cohort. Diagnostic results,
+synthetic scores and effect-size cutoffs cannot override the ranking. Ties retain
+the earliest model, then use its stable retention identifier. Scores use fixed
+normalization across candidate pools.
 Only valid evaluated, provenance-verified frozen checkpoints are eligible. A normal
 FPR above 10% contributes a penalty; it does not veto exploratory selection.
 Deployment assessment remains visible and separate. Repeated-seed confirmation

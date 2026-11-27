@@ -57,6 +57,9 @@ def _budgeted_invoke_once(store, role, repo_root, schema, prompt, campaign=None,
     invocation_id=uuid.uuid4().hex
     requested = kwargs.pop('evidence_run_ids', ())
     capabilities=[]
+    if role in {'researcher', 'implementer', 'critic'}:
+        from orchestrator.model_registry import MODEL_SELECTION_GUIDANCE
+        prompt += '\n' + MODEL_SELECTION_GUIDANCE
     if kwargs.get('personal_mode') and role in {'researcher','implementer','critic'}:
         from orchestrator.model_registry import initialize, recover_comparisons, scientific_memory, canonical
         initialize(store,repo_root)
@@ -79,7 +82,6 @@ def _budgeted_invoke_once(store, role, repo_root, schema, prompt, campaign=None,
         evidence, files = research_evidence(store, repo_root, requested)
         files['cumulative/evidence.json']=path
         prompt += ('\nPersistent whole-history scientific memory is at /workspace/evidence/cumulative/evidence.json. '
-                   'Active research selection weights logical AU-sPRO 60%, pixel AP 20%, normal performance 10%, efficiency 10%. '
                    'Use the active research incumbent as the primary reference; weight reuse requires an explicit plan. '
                    'Confirmed scientific champions are separate and require controlled verification. Review unfinished comparisons, failures, '
                    'prior ablations and confirmation needs before choosing research. You choose methods freely. '

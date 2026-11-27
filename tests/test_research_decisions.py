@@ -121,6 +121,8 @@ def test_actual_agent_boundary_mounts_whole_history_context_offline(replay,monke
         assert len(memory['research_decisions']['investigated_questions'])==6
         assert memory['research_decisions']['campaign_activity'][data['campaign_id']]['frozen_runs']==15
         assert 'SCIENTIFIC DECISION CHECK' in prompt and 'advisory' in prompt
+        assert model_registry.MODEL_SELECTION_GUIDANCE in prompt
+        assert memory['model_selection_rule']['minimum_weighted_score_gain'] == 0
         return {'response':{'offline_fixture':True}}
     monkeypatch.setattr(controller,'invoke',offline_invoke)
     context=None
