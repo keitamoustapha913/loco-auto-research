@@ -387,7 +387,16 @@ def _with_agent_correction(store, campaign, role, request, validate, *,
 
 def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=False,
                            require_gpu_pilot=False):
+    from orchestrator import atlas_research
+
     schema = REPO / "schemas" / "proposals.schema.json"
+    atlas_context = {}
+    real_feedback = False
+    if personal_mode:
+        configuration = json.loads(campaign[0].get(campaign[1])['config_json']) if campaign else {}
+        real_feedback = configuration.get('research', {}).get('real_development_feedback', False)
+        atlas_context = atlas_research.proposal_context(store, configuration.get('campaign', {}).get('dataset'))
+    atlas_required = real_feedback or any(atlas_context.values())
     previous = [json.loads(row['proposal_json']) for row in list_proposals(store)]
     instruction = prompt + '\nRecent recorded hypotheses (do not repeat IDs or mechanisms): ' + _brief_history([
         {key: p.get(key, '') for key in ('hypothesis_id', 'claim', 'controlled_change', 'idea_assessment')} for p in previous])
@@ -417,6 +426,10 @@ def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=
         'record and interpret both. Unmatched frozen models are descriptive, not causal method comparisons. ')
     from orchestrator.model_registry import DECISION_GUIDANCE
     instruction += '\nDecision-driven selection, using existing fields rather than a new contract: '+DECISION_GUIDANCE
+    if atlas_required:
+        instruction += ('\n' + atlas_research.PROPOSAL_GUIDANCE +
+                        ' Full aggregate reports are in cumulative/evidence.json at research_decisions.failure_atlas. '
+                        'Supplied Atlas evidence: ' + json.dumps(atlas_context))
     instruction += (' Every proposal requires experiment_plan matching the controller-generated structured-output schema (the on-disk v1 schema is retained only for legacy compatibility). '
                     'Declare every arm, seed, complete training settings, size, batch_size, a continuing target-aware schedule, '
                     'prediction settings, required '
@@ -475,6 +488,8 @@ def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=
     def validate(output):
         from orchestrator.experiment_plan import decode_agent_plan
         for proposal in output['proposals']:
+            if atlas_required:
+                atlas_research.validate_decision(proposal, atlas_context)
             if proposal.get('experiment_plan'):
                 proposal['experiment_plan'] = candidate_check(decode_agent_plan,proposal['experiment_plan'])
         _validate_research_proposals(store, output['proposals'], count, require_gpu_pilot, campaign=campaign)
@@ -500,7 +515,17 @@ def add_research_proposals(store, prompt, count=3, campaign=None, personal_mode=
                 if time_based(configuration) and plan_seconds(plan,configuration)>remaining['max_wall_seconds']:
                     raise CandidateValidationError('complete comparison including frozen evaluation and critique cannot fit remaining research duration')
         return output['proposals']
-    _, proposals, _ = _with_agent_correction(store, campaign, 'researcher', request, validate)
+    if atlas_required:
+        import tempfile
+
+        schema_data = json.loads(schema.read_text())
+        atlas_research.require_decision(schema_data['$defs']['proposal'], atlas_context)
+        with tempfile.TemporaryDirectory(prefix='loco-atlas-proposal-') as folder:
+            schema = Path(folder) / 'proposals.schema.json'
+            schema.write_text(json.dumps(schema_data))
+            _, proposals, _ = _with_agent_correction(store, campaign, 'researcher', request, validate)
+    else:
+        _, proposals, _ = _with_agent_correction(store, campaign, 'researcher', request, validate)
     from orchestrator.research_ideation import mechanism_comparisons
     for proposal in proposals:
         store.add_proposal(proposal)

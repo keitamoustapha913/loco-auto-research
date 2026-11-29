@@ -261,11 +261,22 @@ def pending_artifact_runs(db):
     return protected
 
 
-def recent_comparisons(store, *, limit=8):
+def recent_comparisons(store, *, limit=8, category=None, run_ids=None):
+    scope, parameters = [], [OUTCOME_EVENT]
+    if category is not None:
+        scope.append("EXISTS (SELECT 1 FROM runs r WHERE r.run_id=e.run_id AND r.category=?)")
+        parameters.append(category)
+    if run_ids is not None:
+        scope.append("e.run_id IN (SELECT value FROM json_each(?))")
+        parameters.append(json.dumps(list(run_ids)))
+    where = "".join(" AND " + clause for clause in scope)
+    ordering = " ORDER BY e.id DESC"
+    if run_ids is None:
+        ordering += " LIMIT ?"
+        parameters.append(limit)
     with closing(store.connect()) as db:
-        return [json.loads(row[0]) for row in db.execute(
-            "SELECT payload_json FROM events WHERE kind=? ORDER BY id DESC LIMIT ?", (OUTCOME_EVENT, limit)
-        )]
+        rows = db.execute("SELECT e.payload_json FROM events e WHERE e.kind=?" + where + ordering, parameters)
+        return [json.loads(row[0]) for row in rows]
 
 
 def backfill_campaign(runtime, store, campaign_id):

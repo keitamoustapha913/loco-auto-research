@@ -108,6 +108,54 @@ def test_proposals_receive_decision_guidance_without_new_schema(tmp_path,monkeyp
     assert 'existing fields rather than a new contract' in prompts[0]
 
 
+@pytest.mark.parametrize('available', [True, False])
+def test_researcher_must_link_the_atlas_to_a_research_decision(tmp_path, monkeypatch, available):
+    from orchestrator import controller
+    from orchestrator.automatic_atlas import OUTCOME_EVENT
+    from orchestrator.codex_runner import provider_output_schema
+    from orchestrator.failure_atlas_registry import publish_report
+    from orchestrator.model_registry import event
+    from orchestrator.planning_contract import constrain_output_schema
+    from test_failure_atlas_registry import recorded_report
+    from test_internal_research import batch
+
+    store = StateStore(tmp_path / 'ledger.sqlite')
+    if available:
+        evidence_id = publish_report(store, recorded_report(), track=False)
+    else:
+        evidence_id = 'a' * 64
+        run_id = store.create_run('fixture', 'fixture', 'juice_bottle')
+        with store.connect() as con:
+            event(con, OUTCOME_EVENT, {'run_id': run_id, 'automatic_id': evidence_id,
+                                     'status': 'UNAVAILABLE', 'reason': 'ARTIFACT_RETIRED'}, run_id)
+    calls = []
+
+    def researcher(*args, **kwargs):
+        calls.append(args[4])
+        schema = provider_output_schema(constrain_output_schema(
+            json.loads(args[3].read_text()), research_request=True))
+        proposals = batch()
+        if len(calls) > 1:
+            assert 'atlas_research' in schema['$defs']['proposal']['required']
+            for proposal in proposals:
+                proposal['atlas_research'] = {
+                    'evidence_id': evidence_id, 'disposition': 'target' if available else 'unavailable',
+                    'finding': ('Neither model detected the fragmented logical anomalies.'
+                                if available else 'The saved heatmaps were retired.'),
+                    'decision': ('Test the proposed change against the incumbent. Drop it if it fails to recover missed fragments.'
+                                 if available else 'Use the retained logical localization scores to choose a baseline.'),
+                }
+        return {'response': {'literature_request': '', 'proposals': proposals}}
+
+    monkeypatch.setattr(controller, 'budgeted_invoke', researcher)
+    proposals = controller.add_research_proposals(store, 'Choose research', personal_mode=True)
+    assert len(calls) == 2 and evidence_id in calls[0]
+    assert 'atlas_research' in calls[1]
+    assert all(proposal['atlas_research']['evidence_id'] == evidence_id for proposal in proposals)
+    assert all(json.loads(row['proposal_json'])['atlas_research']['decision']
+               for row in controller.list_proposals(store))
+
+
 @pytest.mark.parametrize('fresh_campaign',[False,True])
 def test_actual_agent_boundary_mounts_whole_history_context_offline(replay,monkeypatch,fresh_campaign):
     from orchestrator import controller,experiment_plan,model_registry

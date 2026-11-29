@@ -331,6 +331,45 @@ def test_recovery_after_critique_finishes_promotion_without_new_jobs(lab):
     assert len(registry.records(store,'CHAMPION_DECISION'))==count
 
 
+@pytest.mark.parametrize('retired', [True, False], ids=['recorded_retirement', 'unexpected_loss'])
+def test_recovery_distinguishes_retirement_from_missing_checkpoint(lab, retired):
+    from pathlib import Path
+    from orchestrator.rolling_retention import PREFIX
+
+    store, campaigns, campaign_id, repo, _ = lab
+    plan, result, _, run_ids = prepared(lab)
+    registry.initialize(store, repo)
+    campaigns.event(campaign_id, 'EXPERIMENT_PLAN_RESULT', result=result)
+    campaigns.event(campaign_id, 'CRITIQUE', plan_id=plan['plan_id'], review={})
+    champion_before = registry.states(store)
+    challenger = next(model for model in registry.retained(store).values()
+                      if model['run_id'] == run_ids[3])
+    if retired:
+        # This is the durable marker that rolling retention writes before unlinking.
+        with store.connect() as con:
+            con.execute('INSERT INTO settings(name,value) VALUES(?,?)',
+                        (PREFIX + challenger['run_id'], json.dumps({
+                            'status': 'ARCHIVED_METRICS_ONLY',
+                            'checkpoint_available': False,
+                        })))
+    (Path(challenger['archive']) / 'model.pt').unlink()
+
+    if not retired:
+        with pytest.raises(FileNotFoundError):
+            registry.recover_comparisons(store, repo)
+        assert not registry.records(store, 'CHAMPION_DECISION')
+    else:
+        registry.recover_comparisons(store, repo)
+        registry.recover_comparisons(store, repo)
+        decision, = registry.records(store, 'CHAMPION_DECISION')
+        assert decision['payload']['status'] == 'RETAIN_CHAMPION'
+        assert 'challenger checkpoint intentionally retired' in decision['payload']['reasons']
+        assert len(registry.records(store, 'CUMULATIVE_REVIEW')) == len(run_ids)
+        assert latest_summary(store, challenger['run_id'])['metrics'] == challenger['metrics']
+    assert registry.states(store) == champion_before
+    assert {run['run_id'] for run in campaigns.runs(campaign_id)} == set(run_ids)
+
+
 def test_zero_job_incomplete_comparison_is_counted(lab):
     store,c,cid,repo,add=lab;p=experiment_plan()
     result=comparison_result(p,[])

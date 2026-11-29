@@ -242,12 +242,13 @@ def _enqueue_tracking(db, report, model):
                (f"{run_id}:failure-atlas:{report['report_id']}", run_id, json.dumps(data, allow_nan=False), time.time()))
 
 
-def load_reports(store, *, limit=20):
+def load_reports(store, *, limit=20, category=None):
     """Read historical evidence and join current replay availability separately."""
     with closing(store.connect()) as db:
         db.execute("BEGIN")
-        records = db.execute("SELECT payload_json FROM events WHERE kind=? ORDER BY id DESC LIMIT ?",
-                             (REPORT_EVENT, max(1, min(limit, 40))))
+        records = db.execute("SELECT payload_json FROM events WHERE kind=? "
+                             "AND (? IS NULL OR json_extract(payload_json, '$.category')=?) ORDER BY id DESC LIMIT ?",
+                             (REPORT_EVENT, category, category, max(1, min(limit, 40))))
         reports = [json.loads(row["payload_json"]) for row in records]
         for report in reports:
             control = _linked_control(db, report["report_id"])
@@ -259,13 +260,13 @@ def load_reports(store, *, limit=20):
     return reports
 
 
-def agent_evidence(store):
+def agent_evidence(store, *, category=None):
     """Explicit projection for agent mounts. The full ledger record stays outside."""
     from orchestrator.automatic_atlas import recent_comparisons
 
     evidence = {"version": VERSION, "label": LABEL, "interpretation": DEFINITIONS["uncertainty"], "reports": [],
-                "automatic_comparisons": recent_comparisons(store)}
-    recent = load_reports(store, limit=AGENT_REPORTS)
+                "automatic_comparisons": recent_comparisons(store, category=category)}
+    recent = load_reports(store, limit=AGENT_REPORTS, category=category)
     if not any("frozen_control" in report for report in recent):
         with closing(store.connect()) as db:
             row = db.execute("SELECT payload_json FROM events WHERE kind=? ORDER BY id DESC LIMIT 1", (CONTROL_EVENT,)).fetchone()

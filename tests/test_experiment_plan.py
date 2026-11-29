@@ -262,6 +262,55 @@ def test_critic_cannot_certify_incomplete_comparison(laboratory,monkeypatch):
     assert store.list_runs()==[] and any(e['kind']=='NEXT_DECISION' for e in c.events(cid))
 
 
+@pytest.mark.parametrize('available', [True, False])
+def test_critic_records_an_atlas_outcome_and_next_action(laboratory, monkeypatch, available):
+    from orchestrator.automatic_atlas import OUTCOME_EVENT
+    from orchestrator.codex_runner import provider_output_schema
+    from orchestrator.model_registry import event, scientific_memory
+
+    store, campaigns, campaign_id, runtime, _, _, _ = laboratory
+    plan = experiment_plan()
+    result = execute_plan(store, campaigns, campaign_id, runtime, plan)
+    run_id = campaigns.runs(campaign_id)[0]['run_id']
+    receipt = {'run_id': run_id, 'automatic_id': 'a' * 64}
+    if available:
+        receipt.update(status='COMPLETE', report_id='b' * 64, logical_regions={'regressed': 2})
+    else:
+        receipt.update(status='UNAVAILABLE', reason='ARTIFACT_RETIRED')
+    with store.connect() as con:
+        event(con, OUTCOME_EVENT, receipt, run_id)
+
+    evidence_id = receipt.get('report_id', receipt['automatic_id'])
+    assessment = {
+        'evidence_id': evidence_id,
+        'disposition': 'not_addressed' if available else 'unavailable',
+        'finding': 'Two marked regions regressed.' if available else 'The heatmaps were retired.',
+        'decision': 'Use existing aggregate evidence to choose a different mechanism.',
+    }
+    prompts = []
+
+    def critic(*args, **kwargs):
+        schema = provider_output_schema(json.loads(args[3].read_text()))
+        assert schema['properties']['atlas_research']['properties']['evidence_id']['enum'] == [evidence_id]
+        prompts.append(args[4])
+        return {'response': {
+            'plan_id': plan['plan_id'], 'comparison_status': result['status'],
+            'hypothesis_outcome': 'inconclusive', 'causal_claim': False,
+            'recommended_next_action': 'investigate', 'objective_measured_results': 'No causal claim.',
+            'atlas_research': assessment if len(prompts) > 1 else dict(assessment, evidence_id='unknown'),
+        }}
+
+    monkeypatch.setattr(controller, '_budgeted_invoke_once', critic)
+    review = review_plan(store, campaigns, campaign_id, plan, result)
+    assert len(prompts) == 2 and evidence_id in prompts[0]
+    assert review['atlas_research'] == assessment
+    next_decision = next(json.loads(row['payload_json']) for row in campaigns.events(campaign_id)
+                         if row['kind'] == 'NEXT_DECISION')
+    assert next_decision['atlas_research'] == assessment
+    questions = scientific_memory(store)['research_decisions']['investigated_questions']
+    assert next(item for item in questions if item['plan_id'] == plan['plan_id'])['atlas_review'] == assessment
+
+
 def test_paired_image_intervals_use_identical_units_and_stay_separate_from_seed_variation(laboratory):
     store,c,cid,runtime,_,_,_=laboratory;p=experiment_plan()
     p['paired_comparisons']=[{'comparison_id':'fixture_delta','left_arm':'intervention','right_arm':'control',

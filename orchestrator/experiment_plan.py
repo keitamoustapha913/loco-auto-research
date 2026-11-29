@@ -1215,7 +1215,7 @@ def reconstruct_review(store, campaigns, evidence_campaign_id, plan, result):
 
 
 def review_plan(store, campaigns, campaign_id, plan, result, *, evidence_campaign_id=None):
-    from orchestrator import controller
+    from orchestrator import atlas_research, controller
     from orchestrator.mlflow_tracker import enqueue_run_tracking
     origin=evidence_campaign_id or campaign_id
     with store.connect() as con:
@@ -1228,6 +1228,9 @@ def review_plan(store, campaigns, campaign_id, plan, result, *, evidence_campaig
     else:
         rows=[r for r in campaigns.runs(origin) if json.loads(r['config_json']).get('plan_sha256')==digest(plan)]
         availability=[]
+    run_ids = [row['run_id'] for row in rows]
+    atlas_context = atlas_research.review_context(store, run_ids)
+    atlas_required = any(atlas_context.values()) or bool(original_proposal and original_proposal.get('atlas_research'))
     campaigns.event(campaign_id,'REVIEW_PENDING',plan_id=plan['plan_id'],evidence_campaign_id=origin)
     prompt = ('Assess this scientific comparison using only measured evidence. Completion is execution completeness, '
               'Study the supplied model source, training controls, recorded learning behavior, diagnostics, failures and prior comparisons. '
@@ -1249,22 +1252,31 @@ def review_plan(store, campaigns, campaign_id, plan, result, *, evidence_campaig
     if alignment_required:
         from orchestrator.research_ideation import ALIGNMENT_GUIDANCE
         prompt += '\nOriginal-question execution audit: '+ALIGNMENT_GUIDANCE
+    if atlas_required:
+        prompt += '\n' + atlas_research.REVIEW_GUIDANCE + '\n' + json.dumps(atlas_context)
     def request(feedback, attempt):
         schema=REPO/'schemas/plan_review.schema.json'
-        if alignment_required:
+        if alignment_required or atlas_required:
             import tempfile
-            from orchestrator.research_ideation import augment_review_schema
+            schema_data = json.loads(schema.read_text())
+            if alignment_required:
+                from orchestrator.research_ideation import augment_review_schema
+                schema_data = augment_review_schema(schema_data)
+            if atlas_required:
+                atlas_research.require_decision(schema_data, atlas_context, review=True)
             with tempfile.TemporaryDirectory(prefix='loco-ideation-review-') as folder:
                 generated=Path(folder)/'schema.json'
-                generated.write_text(json.dumps(augment_review_schema(json.loads(schema.read_text()))))
+                generated.write_text(json.dumps(schema_data))
                 return controller._budgeted_invoke_once(store, 'critic', controller.REPO, generated,
                     prompt+feedback, campaign=(campaigns,campaign_id), timeout=180, personal_mode=True,
-                    evidence_run_ids=[row['run_id'] for row in rows])
+                    evidence_run_ids=run_ids)
         return controller._budgeted_invoke_once(store, 'critic', controller.REPO, schema,
             prompt+feedback, campaign=(campaigns,campaign_id), timeout=180, personal_mode=True,
-                    evidence_run_ids=[row['run_id'] for row in rows])
+                    evidence_run_ids=run_ids)
     def check(response):
         review = response['response']
+        if atlas_required:
+            atlas_research.validate_decision(review, atlas_context, review=True)
         if alignment_required:
             from orchestrator.research_ideation import validate_alignment
             controller.candidate_check(validate_alignment,review)
@@ -1298,6 +1310,7 @@ def review_plan(store, campaigns, campaign_id, plan, result, *, evidence_campaig
     campaigns.event(campaign_id,'NEXT_DECISION',action=review['recommended_next_action'],
                     evidence_plan=plan['plan_id'],evidence_run=rows[-1]['run_id'] if rows else '',
                     reason=review['objective_measured_results'],comparison_status=result['status'],
+                    **({'atlas_research': review['atlas_research']} if atlas_required else {}),
                     proposed_next_investigation=review.get('suggested_falsification',''),advisory=True,
                     next_hypothesis=f"evidence-followup:{plan['hypothesis_id']}:{review['recommended_next_action']}")
     campaigns.update(campaign_id,next_hypothesis=f"evidence-followup:{plan['hypothesis_id']}:{review['recommended_next_action']}")

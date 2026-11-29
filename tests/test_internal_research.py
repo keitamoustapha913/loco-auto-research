@@ -55,7 +55,14 @@ def test_requested_scout_findings_survive_transport_failure_and_restart(lab,monk
         calls[0]+=1
         if calls[0] in (1,3):return {'response':{'literature_request':'A specific knowledge gap','proposals':[]}}
         if calls[0]==2:raise AgentFailure('transport fixture')
-        return {'response':{'literature_request':'','proposals':batch()}}
+        proposals = batch()
+        for item in proposals:
+            item['atlas_research'] = {
+                'evidence_id': '', 'disposition': 'unavailable',
+                'finding': 'No Atlas comparison exists in this campaign fixture.',
+                'decision': 'Use the recorded literature findings to design the next controlled test.',
+            }
+        return {'response':{'literature_request':'','proposals':proposals}}
     monkeypatch.setattr(controller,'budgeted_invoke',invoke)
     monkeypatch.setattr(controller,'scout_literature',lambda *a,**kw:queries.append(kw['question']) or {'sources':['cached source']})
     with pytest.raises(RuntimeError,match='transport fixture'):

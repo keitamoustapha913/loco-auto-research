@@ -276,6 +276,7 @@ def consider_comparison(store, campaigns, campaign_id, plan, result, repo_root=R
     """Promotion is deterministic, atomic and independent of the critic's preferences."""
     from orchestrator.experiment_plan import comparison_result,digest,plan_history
     from orchestrator.development_feedback import latest_summary
+    from orchestrator.rolling_retention import availability
     arms=[a for a in plan['arms'] if a['arm_id']!=plan['baseline_arm_id'] or len(plan['arms'])==1]
     keys=[canonical([campaign_id,digest(plan),a['arm_id']]) for a in arms]
     previous={r['payload']['decision_id']:r['payload'] for r in records(store,'CHAMPION_DECISION')}
@@ -377,24 +378,33 @@ def consider_comparison(store, campaigns, campaign_id, plan, result, repo_root=R
                     chosen=pairs[0][0]
                     if chosen['metrics'][SPRO]<incumbent['metrics'][SPRO] or chosen['metrics'][AP]<incumbent['metrics'][AP]:
                         reason.append('representative checkpoint would regress retained localization')
-        decision={'decision_id':key,'campaign_id':campaign_id,'plan_id':plan['plan_id'],'arm':arm['arm_id'],
-                  'cohort_id':cid,'status':'RETAIN_CHAMPION' if reason else 'PROMOTED',
-                  'reasons':sorted(set(reason)) or ['paired repeated-seed localization benefit under frozen policy'],
-                  'intervals':intervals,'policy_sha256':canonical(rules),
-                  'previous':states(store).get(cid) if cid else head,'research_baseline':head,'challenger':chosen['retention_id'] if chosen else None,
-                  'comparison_scope':'challenger seeds versus fixed incumbent checkpoint' if fixed_incumbent else 'paired method training seeds',
-                  'confirmation_run_ids':[a['run_id'] for a,b in pairs if a and b]}
-        if chosen:verify_archive(chosen)
-        if incumbent:verify_archive(incumbent)
         with store.connect() as con:
             con.execute('BEGIN IMMEDIATE')
             existing=next((json.loads(r[0]) for r in con.execute(
                 "SELECT payload_json FROM events WHERE kind='CHAMPION_DECISION'") if json.loads(r[0]).get('decision_id')==key),None)
             if existing:
                 decisions.append(existing);continue
+            # Retirement records its intent in the ledger before removing bytes.
+            # Read that state while holding the decision transaction.
+            for role, model in (('challenger', chosen), ('pinned incumbent', incumbent)):
+                if model is None:
+                    continue
+                artifact = availability(store, model['run_id'])
+                if artifact['status'] == 'ARCHIVED_METRICS_ONLY' and artifact['checkpoint_available'] is False:
+                    reason.append(f'{role} checkpoint intentionally retired')
+                else:
+                    verify_archive(model)
             current=con.execute('SELECT value FROM settings WHERE name=?',(PREFIX+cid,)).fetchone() if cid else None
-            if not reason and (not current or json.loads(current[0])!=scientific_head):
-                decision['status']='RETAIN_CHAMPION';decision['reasons']=['concurrent incumbent change; new comparison required']
+            previous_head=json.loads(current[0]) if current else None
+            if not reason and (not current or previous_head!=scientific_head):
+                reason.append('concurrent incumbent change; new comparison required')
+            decision={'decision_id':key,'campaign_id':campaign_id,'plan_id':plan['plan_id'],'arm':arm['arm_id'],
+                      'cohort_id':cid,'status':'RETAIN_CHAMPION' if reason else 'PROMOTED',
+                      'reasons':sorted(set(reason)) or ['paired repeated-seed localization benefit under frozen policy'],
+                      'intervals':intervals,'policy_sha256':canonical(rules),
+                      'previous':previous_head if cid else head,'research_baseline':head,'challenger':chosen['retention_id'] if chosen else None,
+                      'comparison_scope':'challenger seeds versus fixed incumbent checkpoint' if fixed_incumbent else 'paired method training seeds',
+                      'confirmation_run_ids':[a['run_id'] for a,b in pairs if a and b]}
             if decision['status']=='PROMOTED':
                 state={'retention_id':chosen['retention_id'],'confirmation':'REPEATED_SEED_SUPPORTED',
                        'revision':scientific_head['revision']+1,'policy_sha256':canonical(rules),'last_improvement_event':key,
@@ -610,6 +620,8 @@ def research_decisions(store):
               'execution_status':result.get('status','UNFINISHED'),'hypothesis_outcome':review.get('hypothesis_outcome','NOT_REVIEWED'),
               'finding':review.get('objective_measured_results',''),'remaining_concerns':review.get('critic_concerns',[]),
               'execution_alignment':review.get('execution_alignment'),
+              'atlas_proposal':proposal.get('atlas_research'),
+              'atlas_review':review.get('atlas_research'),
               'adaptive_continuation':result.get('adaptive_continuation'),
               'suggested_next_investigation':review.get('suggested_falsification',''),
               'frozen_only':frozen,'checkpoint_hashes':sorted(hashes),'recorded_job_seconds':wall,
@@ -649,7 +661,8 @@ def scientific_memory(store):
         failures=[dict(r) for r in con.execute("SELECT run_id,hypothesis_id,error,status FROM runs WHERE status IN ('FAILED','OOM','TIMED_OUT','INTERRUPTED','INVALID')")]
     result['hypothesis_index']=[{'hypothesis_id':r['hypothesis_id'],'status':r['status'],
         'question':json.loads(r['proposal_json']).get('research_question',json.loads(r['proposal_json']).get('title','')),
-        'idea_assessment':json.loads(r['proposal_json']).get('idea_assessment')} for r in proposals]
+        'idea_assessment':json.loads(r['proposal_json']).get('idea_assessment'),
+        'atlas_research':json.loads(r['proposal_json']).get('atlas_research')} for r in proposals]
     result['failures']=failures
     # Collapse identical per-run comparison/critique records without dropping
     # earlier ideas. Detailed immutable evidence remains in the ledger snapshots.
@@ -662,7 +675,7 @@ def scientific_memory(store):
                 ('plan_id','hypothesis_id','status','problems','hypothesis_outcome','objective_measured_results',
                  'critic_concerns','suggested_falsification','recommended_next_action','paired_seed_differences',
                  'paired_image_intervals','paired_training_seed_summary','comparison_controls',
-                 'normal_false_positive_uncertainty','execution_alignment') if k in payload}}
+                 'normal_false_positive_uncertainty','execution_alignment','atlas_research') if k in payload}}
         history[identity]['run_ids'].append(row['run_id'])
     result['evidence_history']=list(history.values())
     result['research_decisions']=research_decisions(store)
