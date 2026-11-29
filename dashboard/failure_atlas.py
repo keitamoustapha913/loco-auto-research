@@ -4,9 +4,10 @@ import sqlite3
 import streamlit as st
 
 from benchmark.failure_atlas import DEFINITIONS
-from dashboard.data_access import atlas_preview_receipt, db_path
+from dashboard.data_access import atlas_preview_receipt, db_path, runtime_root
 from dashboard.detail_views import localization_preview
-from orchestrator.failure_atlas_registry import load_reports
+from orchestrator.automatic_atlas import load_private_details, recent_comparisons
+from orchestrator.failure_atlas_registry import LABEL, load_reports
 from orchestrator.state_store import StateStore
 
 
@@ -25,13 +26,25 @@ def failure_atlas_view(incumbent_run_id):
     if not db_path().is_file():
         return
     try:
-        reports = load_reports(StateStore(db_path(), read_only=True))
+        store = StateStore(db_path(), read_only=True)
+        reports = load_reports(store)
+        automatic = recent_comparisons(store)
     except sqlite3.OperationalError:
         return
-    if not reports:
+    if not reports and not automatic:
         return
     with st.expander("Failure Atlas"):
-        st.caption(reports[0]["label"])
+        st.caption(LABEL)
+        if automatic:
+            st.dataframe([
+                {"Challenger": item["run_id"][:8], "Comparison": item["status"].title(),
+                 "Reason": item.get("reason", "").replace("_", " ").capitalize(),
+                 "Recovered regions": (item.get("logical_regions") or {}).get("recovered"),
+                 "Regressed regions": (item.get("logical_regions") or {}).get("regressed")}
+                for item in automatic
+            ], hide_index=True)
+        if not reports:
+            return
         by_id = {row["report_id"]: row for row in reports}
         report_id = st.selectbox(
             "Diagnostic report", list(by_id), key="atlas_report",
@@ -69,12 +82,33 @@ def failure_atlas_view(incumbent_run_id):
             st.dataframe([
                 {"Slice": name, "Matched images": row["n_common_images"], "A only": cells.get("a_only"),
                  "B only": cells.get("b_only"), "Both": cells.get("both"), "Neither": cells.get("neither"),
+                 "Regions recovered": regions.get("recovered"), "Regions regressed": regions.get("regressed"),
+                 "Regions both missed": regions.get("both_missed"), "Regions both detected": regions.get("both_detected"),
+                 "Exterior spill Δ": row["b_minus_a"].get("spill", {}).get("mean"),
+                 "Normal alarm Δ": row["b_minus_a"].get("normal_alarm", {}).get("mean"),
                  "Coverage Δ (B−A)": row["b_minus_a"].get("coverage", {}).get("mean"),
                  "Coverage Δ 95% interval": "–".join(f"{point:.3f}" for point in
                      (row["b_minus_a"].get("coverage", {}).get("image_bootstrap_95") or []))}
                 for name, row in pair["slices"].items() for cells in [row["success_counts"] or {}]
+                for regions in [row.get("region_outcomes") or {}]
             ], hide_index=True)
             st.caption(DEFINITIONS["uncertainty"])
+        if "private_details_sha256" in report:
+            with st.expander("Region outcomes by image"):
+                try:
+                    detail = load_private_details(runtime_root(), report)
+                except (OSError, ValueError):
+                    st.warning("The saved region detail is unavailable.")
+                else:
+                    row = st.selectbox("Compared image", detail, format_func=lambda item: f"{item['case_index']} · {item['category']}",
+                                       key="atlas_region_case_" + report_id)
+                    if row["category"] == "normal":
+                        st.write(f"Normal alarm from baseline to challenger: {row['baseline_normal_alarm']} → {row['challenger_normal_alarm']}")
+                    else:
+                        st.dataframe(row["regions"], hide_index=True)
+                    st.caption(f"Exterior spill: {row['baseline_spill']:.2%} → {row['challenger_spill']:.2%}"
+                               if row["baseline_spill"] is not None and row["challenger_spill"] is not None
+                               else "Exterior spill unavailable.")
         st.subheader(f"Cause hypotheses for {_label(baseline)}")
         for card in report["hypotheses"]:
             st.markdown(f"**{card['status']} · {card['confidence']} confidence.** {card['candidate_cause']}")

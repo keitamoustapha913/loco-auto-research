@@ -48,7 +48,7 @@ DEFINITIONS = {
 }
 
 
-def measure_case(scores, regions, shape, category, threshold, image_score):
+def measure_case(scores, regions, shape, category, threshold, image_score, *, pixel_ap=True):
     """Return trusted numeric observations for one authenticated source image."""
     if scores.shape != shape or scores.dtype.kind != "f" or not np.isfinite(scores).all():
         raise ValueError("unaligned, nonfinite or nonfloating full-resolution map")
@@ -94,7 +94,7 @@ def measure_case(scores, regions, shape, category, threshold, image_score):
         "slices": slices,
         "n_regions": len(regions),
         "regions": tuple(region_metrics),
-        "pixel_ap": float(average_precision_score(union.ravel(), scores.ravel())) if regions else None,
+        "pixel_ap": float(average_precision_score(union.ravel(), scores.ravel())) if regions and pixel_ap else None,
         "positive_pixel_fraction": float(union.mean()) if regions else None,
         "coverage": float(np.mean([row["coverage"] for row in region_metrics])) if regions else None,
         "region_recall": 1 - missed / len(regions) if regions else None,
@@ -143,6 +143,18 @@ def summarize(cases):
     return result
 
 
+REGION_OUTCOMES = {
+    (True, False): "regressed", (False, True): "recovered",
+    (True, True): "both_detected", (False, False): "both_missed",
+}
+
+
+def region_outcomes(a, b):
+    if len(a) != len(b) or any(x["area_pixels"] != y["area_pixels"] for x, y in zip(a, b)):
+        raise ValueError("paired annotation regions differ")
+    return [REGION_OUTCOMES[x["detected"], y["detected"]] for x, y in zip(a, b)]
+
+
 def paired_summary(a, b, identity_a, identity_b):
     """Require exact comparison provenance and cases before computing deltas."""
     if identity_a != identity_b:
@@ -160,7 +172,13 @@ def paired_summary(a, b, identity_a, identity_b):
             counts = {key: outcomes.count(pair) for key, pair in {
                 "a_only": (True, False), "b_only": (False, True), "both": (True, True), "neither": (False, False),
             }.items()}
+        regions = {key: 0 for key in REGION_OUTCOMES.values()}
+        for left, right in rows:
+            for outcome in region_outcomes(left["regions"], right["regions"]):
+                regions[outcome] += 1
         result[name] = {
+            "n_common_regions": sum(regions.values()),
+            "region_outcomes": regions if len(rows) >= MIN_SLICE_IMAGES and any(regions.values()) else None,
             "n_common_images": len(rows),
             "n_valid_success_images": len(outcomes),
             "success_counts": counts,

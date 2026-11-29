@@ -5,7 +5,7 @@ import math
 import re
 import time
 
-from benchmark.failure_atlas import CORE_SLICES, DEFINITIONS, METRICS, MIN_SLICE_IMAGES, PROTOCOL
+from benchmark.failure_atlas import CORE_SLICES, DEFINITIONS, METRICS, MIN_SLICE_IMAGES, PROTOCOL, REGION_OUTCOMES
 from orchestrator.model_registry import AP, FPR, LATENCY, MEMORY, PARAMETERS, SPRO, canonical, event
 
 
@@ -102,6 +102,14 @@ def _pair_slices(slices):
             "n_common_images": n, "n_valid_success_images": n_success, "success_counts": counts,
             "b_minus_a": {key: _metric(row["b_minus_a"][key], n) for key in METRICS if key in row["b_minus_a"]},
         }
+        if "n_common_regions" in row:
+            total = _count(row["n_common_regions"])
+            regions = None
+            if n >= MIN_SLICE_IMAGES and total:
+                regions = {name: _count(row["region_outcomes"][name]) for name in REGION_OUTCOMES.values()}
+                if sum(regions.values()) != total:
+                    raise ValueError("paired region counts disagree with their denominator")
+            result[name].update(n_common_regions=total, region_outcomes=regions)
     return result
 
 
@@ -153,6 +161,7 @@ def _snapshot(report):
         "status": "COMPLETE", "implementation_sha256": diagnostic_digest(report["implementation_sha256"]),
         "incumbent_revision": _count(report["incumbent_revision"]), "identity": identity,
         "models": models, "pairs": pairs,
+        **{key: diagnostic_digest(report[key]) for key in ("automatic_id", "private_details_sha256") if key in report},
     }
 
 
@@ -252,8 +261,18 @@ def load_reports(store, *, limit=20):
 
 def agent_evidence(store):
     """Explicit projection for agent mounts. The full ledger record stays outside."""
-    evidence = {"version": VERSION, "label": LABEL, "interpretation": DEFINITIONS["uncertainty"], "reports": []}
-    for source in load_reports(store, limit=AGENT_REPORTS):
+    from orchestrator.automatic_atlas import recent_comparisons
+
+    evidence = {"version": VERSION, "label": LABEL, "interpretation": DEFINITIONS["uncertainty"], "reports": [],
+                "automatic_comparisons": recent_comparisons(store)}
+    recent = load_reports(store, limit=AGENT_REPORTS)
+    if not any("frozen_control" in report for report in recent):
+        with closing(store.connect()) as db:
+            row = db.execute("SELECT payload_json FROM events WHERE kind=? ORDER BY id DESC LIMIT 1", (CONTROL_EVENT,)).fetchone()
+        if row:
+            control = json.loads(row[0])
+            evidence["latest_frozen_control"] = {"report_id": control["report_id"], **_control_dossier(control)}
+    for source in recent:
         report = {key: source[key] for key in ("report_id", "protocol", "category", "incumbent_revision", "hypotheses")}
         report["identity"] = {key: source["identity"][key] for key in ("cohort_id", "sample_set_sha256", "split_manifest_sha256", "scorer_sha256")
                               if key in source["identity"]}
@@ -278,7 +297,10 @@ def agent_evidence(store):
                 if row:
                     pairs.append({"a": pair["a"], "b": pair["b"], "n_common_images": row["n_common_images"],
                                   "success_counts": row["success_counts"],
-                                  "coverage_delta": row["b_minus_a"].get("coverage")})
+                                  "coverage_delta": row["b_minus_a"].get("coverage"),
+                                  "region_outcomes": row.get("region_outcomes"),
+                                  "spill_delta": row["b_minus_a"].get("spill"),
+                                  "normal_alarm_delta": row["b_minus_a"].get("normal_alarm")})
             report["slices"][name] = {"models": rows, "pairs": pairs}
         evidence["reports"].append(report)
         if len(json.dumps(evidence, sort_keys=True, allow_nan=False).encode()) > AGENT_LIMIT_BYTES:

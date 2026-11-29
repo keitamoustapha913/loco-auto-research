@@ -670,7 +670,7 @@ def scientific_memory(store):
     result['research_policy'] = RESEARCH_POLICY
     from orchestrator.failure_atlas_registry import agent_evidence
     dossier = agent_evidence(store)
-    if dossier['reports']:
+    if dossier['reports'] or dossier['automatic_comparisons']:
         result['research_decisions']['failure_atlas'] = dossier
     for group in result['cohorts']:
         group['model_index']=[{k:m[k] for k in ('retention_id','run_id','candidate_id','hypothesis_id','reference','metrics')} | {'artifact_availability':m.get('artifact_availability',{'status':'FULL'})}

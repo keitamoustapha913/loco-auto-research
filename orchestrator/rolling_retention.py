@@ -81,7 +81,9 @@ def selection(store):
     # Completed studies in a long-running campaign are eligible for retirement;
     # campaign membership alone is not an active scientific dependency.
     protected={rid for rid,r in runs.items() if r['status'] in {'RUNNING','QUEUED'}}
+    from orchestrator.automatic_atlas import pending_artifact_runs
     with store.connect() as con:
+        protected.update(pending_artifact_runs(con))
         active={r[0] for r in con.execute("SELECT id FROM campaigns WHERE status IN ('RUNNING','PAUSED','STOPPING')")}
         events=list(con.execute("SELECT campaign_id,kind,payload_json FROM campaign_events WHERE kind IN ('EXPERIMENT_PLAN_REGISTERED','EXPERIMENT_PLAN_RESULT') ORDER BY id"))
     completed=set()

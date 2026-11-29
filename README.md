@@ -552,6 +552,25 @@ currently estimate about 122 minutes including evaluation/setup/critique, before
 research and implementation; an estimate is not a guarantee or a new deadline.
 Full CPU/GPU parity and CUDA speed remain unverified and require bounded authorization.
 
+### Automatic Failure Atlas comparisons
+
+Campaign evaluation pins the current research incumbent before scoring and then
+replays the saved maps for the exact pair. The replay compares annotation regions
+at each model's saved normal-only threshold. It tracks recovered, regressed,
+shared detections and shared misses, plus outside-mask spill and normal alarms.
+Automatic reports reuse pooled pixel AP from the trusted evaluator. They omit
+per-image AP to keep replay bounded. Atlas measurements do not affect checkpoint
+ranking.
+
+The campaign publishes aggregates before review and preserves per-image region
+details for the trusted Results dashboard. Agent evidence contains aggregates.
+An unavailable or deferred comparison preserves the original feedback and
+scoring. Exact completed comparisons are reused on retry.
+
+To backfill a completed campaign from retained artifacts, use
+`python -m orchestrator.automatic_atlas --runtime <runtime> --campaign-id <id>`.
+The command resolves historical incumbents and records unavailable artifacts.
+
 ### Research sources and autonomous investigation
 
 The Researcher starts from retained models, source/training implementations,

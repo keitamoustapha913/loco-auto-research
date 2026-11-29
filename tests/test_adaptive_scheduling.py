@@ -408,3 +408,63 @@ def test_stopped_comparison_reporting_and_retention_remain_distinct(adaptive_lab
     retention=selection(lab['store'])
     assert len(retention['selected'])<=9
     assert not set(r['run_id'] for r in lab['c'].runs(lab['cid'])) & set(retention['protected'])
+
+
+def test_automatic_atlas_publishes_before_critic_and_reuses_report_on_retry(adaptive_lab, monkeypatch):
+    from orchestrator import automatic_atlas
+    from orchestrator.failure_atlas_registry import REPORT_EVENT
+    from test_failure_atlas_registry import recorded_report
+
+    lab = adaptive_lab
+    store = lab['store']
+    old_run, new_run = [store.create_run('fixture', 'fixture', 'juice_bottle') for _ in range(2)]
+    cohort = 'e' * 64
+    key = model_registry.RESEARCH_PREFIX + cohort
+
+    def head(run_id, revision, retention_id):
+        with store.connect() as db:
+            model_registry.event(db, 'MODEL_RETAINED', {'retention_id': retention_id}, run_id)
+            db.execute('INSERT OR REPLACE INTO settings(name,value) VALUES(?,?)', (key, json.dumps({
+                'retention_id': retention_id, 'revision': revision, 'category': 'juice_bottle',
+            })))
+
+    head(old_run, 1, 'a' * 64)
+    score = development_feedback.record_summary
+
+    def scoring_finished(store, run_id, summary):
+        summary.update(status='COMPLETE_COMPATIBLE_DEVELOPMENT',
+                       evaluation_id=hashlib.sha256(run_id.encode()).hexdigest()[:24])
+        score(store, run_id, summary)
+        if len(lab['evaluations']) == 1:
+            head(new_run, 2, 'b' * 64)
+
+    compared = []
+
+    def measured(runtime, store, run_id, summary, pin, seconds, cancel):
+        assert development_feedback.latest_summary(store, run_id)['evaluation_id'] == summary['evaluation_id']
+        baseline = pin['heads'][cohort]
+        compared.append((baseline['run_id'], run_id))
+        report = recorded_report()
+        report['models'][0]['run_id'] = baseline['run_id']
+        report['models'][1]['run_id'] = run_id
+        report['models'][1]['evaluation_id'] = summary['evaluation_id']
+        report['incumbent_revision'] = baseline['revision']
+        return report, []
+
+    review = controller._budgeted_invoke_once
+
+    def check_before_critic(*args, **kwargs):
+        receipts = automatic_atlas.recent_comparisons(store)
+        assert len(receipts) == 2 and all(row['status'] == 'COMPLETE' for row in receipts)
+        return review(*args, **kwargs)
+
+    monkeypatch.setattr(development_feedback, 'record_summary', scoring_finished)
+    monkeypatch.setattr(automatic_atlas, '_comparison', measured)
+    monkeypatch.setattr(controller, '_budgeted_invoke_once', check_before_critic)
+    lab['outcomes'].append(('STOP_UNPROMISING', False))
+    plan = adaptive_plan()
+    assert run(lab, plan)['status'] == 'ADAPTIVELY_STOPPED'
+    assert [baseline for baseline, _ in compared] == [old_run, new_run]
+    assert len(model_registry.records(store, REPORT_EVENT)) == 2
+    assert run(lab, plan)['status'] == 'ADAPTIVELY_STOPPED'
+    assert len(compared) == 2 and len(model_registry.records(store, REPORT_EVENT)) == 2

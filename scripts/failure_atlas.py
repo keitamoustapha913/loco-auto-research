@@ -178,8 +178,8 @@ def _archived_model(model, event, store, runtime, manifest, approved):
             "authenticated cohort differs from the registry")
     threshold_key = "dev_real/normal_only_threshold"
     threshold = event["metrics"][threshold_key]
-    require(np.isfinite(threshold) and threshold == model["learning_metrics"]["normal/threshold"],
-            "saved operating point differs from the originating normal-only threshold")
+    require(np.isfinite(threshold) and threshold == model["training_metrics"]["normal/threshold"],
+            "saved operating point differs from the evaluated run's normal-only threshold")
     alarms = sum(r["image_score"] > threshold for r in rows if r["category"] == "good")
     require(alarms == event["metrics"]["dev_real/normal_false_positives"],
             "normal alarms disagree with the trusted detection receipt")
@@ -200,7 +200,7 @@ def _archived_model(model, event, store, runtime, manifest, approved):
         "checkpoint_sha256": event["checkpoint_sha256"], "model_source_sha256": event["source_sha256"],
         "worker_sha256": pipeline["worker_sha256"],
         "inference_config_sha256": registry.canonical(inference_config), "preprocessing_size": inference_config["size"],
-        "normal_calibration": {"origin_run_id": model["learning_run_id"],
+        "normal_calibration": {"origin_run_id": model["run_id"],
                                "training_manifest_sha256": event["training_manifest_sha256"],
                                "threshold": threshold},
         "diagnostic_id": registry.canonical({
@@ -240,6 +240,20 @@ def replay(runtime, ledger, cohort_id, alternatives, *, deadline_seconds=300):
         db.execute("BEGIN")
         revision, runs = _resolve_runs(db, cohort_id, alternatives)
 
+    return replay_pair(runtime, store, revision, runs, deadline_seconds=deadline_seconds, started=started)
+
+
+def replay_pair(runtime, store, revision, runs, *, deadline_seconds, started=None, fast=False, cancel=None, details=None):
+    """Replay exact retained and evaluated identities supplied by trusted callers."""
+    started = time.monotonic() if started is None else started
+
+    def check():
+        if cancel and cancel():
+            raise TimeoutError("automatic atlas cancelled")
+        if time.monotonic() - started > deadline_seconds:
+            raise TimeoutError("trusted replay reached its elapsed time limit")
+
+    check()
     data_root = imported_root(runtime)
     safe_path(data_root, runtime)
     approved = approval()
@@ -249,16 +263,27 @@ def replay(runtime, ledger, cohort_id, alternatives, *, deadline_seconds=300):
     require(all(model[1] == identity for model in models), "comparison model evidence is not in one exact cohort")
     observations = [{} for _ in models]
     for i, entry in enumerate(manifest["images"]):
-        if time.monotonic() - started > deadline_seconds:
-            raise ReplayError("trusted replay reached its elapsed time limit")
+        check()
         regions = _regions(data_root, entry)
         for case_results, (info, _, map_root, rows) in zip(observations, models):
             case = rows[i]
             scores = authenticated_map(map_root / f"case_{i:04d}" / "map.npy", runtime / "jobs", case["map_sha256"])
             case_results[entry["sha256"]] = failure_atlas.measure_case(
                 scores, regions, (entry["height"], entry["width"]), failure_atlas.CLASSES[entry["category"]],
-                info["normal_calibration"]["threshold"], case["image_score"],
+                info["normal_calibration"]["threshold"], case["image_score"], pixel_ap=not fast,
             )
+        if details is not None:
+            left, right = [rows[entry["sha256"]] for rows in observations]
+            details.append({
+                "case_index": i, "category": failure_atlas.CLASSES[entry["category"]],
+                "regions": [{"region_number": j, "outcome": outcome, "baseline_coverage": a["coverage"],
+                             "challenger_coverage": b["coverage"]}
+                            for j, (outcome, a, b) in enumerate(zip(
+                                failure_atlas.region_outcomes(left["regions"], right["regions"]),
+                                left["regions"], right["regions"]), 1)],
+                "baseline_spill": left["spill"], "challenger_spill": right["spill"],
+                "baseline_normal_alarm": left["normal_alarm"], "challenger_normal_alarm": right["normal_alarm"],
+            })
 
     for case_results, (info, _, _, _), (_, event) in zip(observations, models, runs):
         counts = Counter()
@@ -275,6 +300,7 @@ def replay(runtime, ledger, cohort_id, alternatives, *, deadline_seconds=300):
             "a": models[a][0]["diagnostic_id"], "b": models[b][0]["diagnostic_id"], "comparability": "VERIFIED",
             "slices": failure_atlas.paired_summary(observations[a], observations[b], models[a][1], models[b][1]),
         })
+    check()
     return {
         "status": "COMPLETE", "label": LABEL, "protocol": failure_atlas.PROTOCOL,
         "implementation_sha256": _replay_digest(), "incumbent_revision": revision,

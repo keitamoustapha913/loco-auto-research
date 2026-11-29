@@ -959,21 +959,42 @@ def execute_plan(store, campaigns, campaign_id, runtime, plan):
         def ensure_feedback(row):
             if not plan['evaluation']['real_development_feedback']:
                 return
-            from orchestrator.development_feedback import latest_summary
-            summary=latest_summary(store,row['run_id'])
-            if summary:
-                if not any(e['kind']=='REAL_DEVELOPMENT_FEEDBACK' and json.loads(e['payload_json']).get('run_id')==row['run_id'] for e in campaigns.events(campaign_id,100000)):
-                    campaigns.event(campaign_id,'REAL_DEVELOPMENT_FEEDBACK',run_id=row['run_id'],summary=summary)
-                return
-            from orchestrator.development_feedback import evaluate_run
-            await_authorized_stage(campaigns, campaign_id, finishing=True)
-            remaining = min(limits['max_wall_hours']*3600-campaigns.usage(campaign_id)['wall_seconds'],
-                            (float('inf') if campaign_timed(plan) else budget['max_wall_seconds']-(time.time()-record['registered_at'])))
-            if remaining < 1: raise BudgetExceeded('wall budget reached before required feedback')
-            summary = evaluate_run(runtime, store, row['run_id'], timeout=(remaining if time_based(cfg) else min(900, cfg['research'].get('feedback_cpu_timeout_seconds',600), int(remaining))),
-                deadline=min(campaigns.get(campaign_id)['created_at']+limits['max_wall_hours']*3600,(float('inf') if campaign_timed(plan) else record['registered_at']+budget['max_wall_seconds'])),
-                personal_mode_authorized=True, cancel=lambda: operation_cancelled(campaigns,campaign_id))
-            campaigns.event(campaign_id,'REAL_DEVELOPMENT_FEEDBACK',run_id=row['run_id'],summary=summary)
+            from orchestrator.automatic_atlas import MAX_REPLAY_SECONDS, compare_feedback, existing_pin, pin_incumbents
+            from orchestrator.development_feedback import evaluate_run, latest_summary
+
+            import logging
+            import sqlite3
+
+            run_id = row['run_id']
+            summary = latest_summary(store, run_id)
+            pin = None
+            deadline = min(campaigns.get(campaign_id)['created_at'] + limits['max_wall_hours'] * 3600,
+                           float('inf') if campaign_timed(plan) else record['registered_at'] + budget['max_wall_seconds'])
+            cancel = lambda: operation_cancelled(campaigns, campaign_id)
+            if summary is None:
+                await_authorized_stage(campaigns, campaign_id, finishing=True)
+                remaining = deadline - time.time()
+                if remaining < 1:
+                    raise BudgetExceeded('wall budget reached before required feedback')
+                try:
+                    pin = pin_incumbents(store, run_id, campaign_id)
+                except (sqlite3.Error, OSError, ValueError, KeyError) as exc:
+                    logging.getLogger(__name__).warning("Atlas pin unavailable for %s (%s)", run_id, type(exc).__name__)
+                timeout = remaining if time_based(cfg) else min(900, cfg['research'].get('feedback_cpu_timeout_seconds', 600), int(remaining))
+                summary = evaluate_run(runtime, store, run_id, timeout=timeout, deadline=deadline,
+                                       personal_mode_authorized=True, cancel=cancel)
+            if not any(e['kind'] == 'REAL_DEVELOPMENT_FEEDBACK' and json.loads(e['payload_json']).get('run_id') == run_id
+                       for e in campaigns.events(campaign_id, 100000)):
+                campaigns.event(campaign_id, 'REAL_DEVELOPMENT_FEEDBACK', run_id=run_id, summary=summary)
+            # This replay uses immutable maps and completes before the next critic and retention pass.
+            if summary.get('status') == 'COMPLETE_COMPATIBLE_DEVELOPMENT':
+                try:
+                    if pin is None:
+                        pin = existing_pin(store, run_id, campaign_id, evaluation_id=summary['evaluation_id'])
+                    compare_feedback(runtime, store, run_id, summary, pin,
+                                     deadline_seconds=min(MAX_REPLAY_SECONDS, deadline - time.time() - 90), cancel=cancel)
+                except (sqlite3.Error, OSError, ValueError, KeyError) as exc:
+                    logging.getLogger(__name__).warning("Atlas bookkeeping failed for %s (%s)", run_id, type(exc).__name__)
         for arm, seed in cells(plan):
             await_authorized_stage(campaigns, campaign_id)
             if plan.get('adaptive_continuation') and seed not in authorized_seeds(campaigns,campaign_id,plan):
